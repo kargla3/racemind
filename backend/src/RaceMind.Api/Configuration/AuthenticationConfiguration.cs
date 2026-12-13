@@ -42,7 +42,7 @@ internal static class AuthenticationConfiguration
         {
             AllowAutoRedirect = false,
             UseCookies = false,
-            SslProtocols = SslProtocols.Tls12
+            SslProtocols = SslProtocols.Tls13
         })
         .RemoveAllLoggers();
         builder.Services.AddSingleton<IGarminTokenProvider, GarminTokenProvider>();

@@ -1,0 +1,27 @@
+services:
+  racemind-api:
+    image: racemind-api:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      ASPNETCORE_HTTP_PORTS: 8080
+      Firebase__ApiKey: ${FIREBASE_API_KEY:?Set FIREBASE_API_KEY in .env}
+      Firebase__ProjectId: ${FIREBASE_PROJECT_ID:?Set FIREBASE_PROJECT_ID in .env}
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firebase-service-account.json
+    ports:
+      - "${RACEMIND_PORT:-5095}:8080"
+    secrets:
+      - source: firebase_service_account
+        target: firebase-service-account.json
+    volumes:
+      - dataprotection-keys:/root/.aspnet/DataProtection-Keys
+    restart: unless-stopped
+
+secrets:
+  firebase_service_account:
+    file: ${FIREBASE_SERVICE_ACCOUNT_FILE:?Set FIREBASE_SERVICE_ACCOUNT_FILE in .env}
+
+volumes:
+  dataprotection-keys:

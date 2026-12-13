@@ -42,6 +42,29 @@ Testy jednostkowe adaptera HTTP korzystają z kontrolowanego `HttpMessageHandler
 
 Szczegóły protokołu opisuje [Firebase Authentication REST API](https://firebase.google.com/docs/reference/rest/auth).
 
+## Uruchomienie w Dockerze
+
+Compose uruchamia API na porcie `5095` hosta. Obraz nie zawiera sekretów ani pliku konta serwisowego.
+
+1. Utwórz plik `.env` na podstawie `.env.example` i wpisz Web API Key oraz Project ID Firebase.
+2. Umieść plik konta serwisowego poza repozytorium, domyślnie jako
+   `backend/secrets/firebase-service-account.json`, albo ustaw własną ścieżkę w
+   `FIREBASE_SERVICE_ACCOUNT_FILE`.
+3. Z katalogu `backend/` zbuduj i uruchom usługę:
+
+   ```powershell
+   Copy-Item .env.example .env
+   New-Item -ItemType Directory -Force secrets
+   docker compose up --build
+   ```
+
+   API będzie dostępne pod `http://localhost:5095`, a Swagger pod
+   `http://localhost:5095/swagger/index.html`.
+
+Compose montuje nazwany wolumen `dataprotection-keys`, dzięki czemu klucze ASP.NET Data
+Protection pozostają dostępne po restarcie kontenera. Nie usuwaj tego wolumenu, jeśli w
+Firestore są zapisane zaszyfrowane klucze Garmin.
+
 ## Poświadczenia Garmin
 
 Poświadczenia Garmin są zarządzane przez chronione endpointy:
