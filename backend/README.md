@@ -1,0 +1,42 @@
+# RaceMind API
+
+Backend wymaga SDK .NET 10. Wszystkie polecenia wykonuj z katalogu `backend/`.
+
+```powershell
+dotnet restore
+dotnet build --no-restore
+dotnet test --no-build
+dotnet format --verify-no-changes
+```
+
+## Firebase Authentication i Swagger UI
+
+1. W konsoli Firebase włącz dostawcę **Email/Password** w **Authentication → Sign-in method**.
+2. Skopiuj **Web API Key** projektu Firebase do .NET User Secrets.
+
+   ```powershell
+   dotnet user-secrets set "Firebase:ApiKey" "<FIREBASE_WEB_API_KEY>" --project src/RaceMind.Api
+   ```
+
+   W innym środowisku przekaż ustawienie `Firebase__ApiKey` przez konfigurację środowiska. W razie braku klucza operacje uwierzytelniania zwracają `503`.
+3. Uruchom aplikację poleceniem `dotnet run --project src/RaceMind.Api` i otwórz [Swagger UI](http://localhost:5095/swagger/index.html).
+4. Wybierz **Try it out** dla `POST /api/auth/register` i podaj e-mail oraz hasło w polach `email` i `password`. Sprawdź `POST /api/auth/login` z danymi utworzonego konta.
+
+Obie operacje są publiczne i zwracają `idToken`, `refreshToken` oraz `expiresIn` w sekundach. Swagger UI zawiera schemat Bearer dla tokenu Firebase. Obecne operacje publiczne działają bez tokenu. Dokumentacja Swagger jest dostępna w środowisku `Development`.
+
+| Kod | Znaczenie |
+| --- | --- |
+| 201 | Konto utworzone, tokeny zwrócone |
+| 200 | Logowanie zakończone, tokeny zwrócone |
+| 400 | Błąd walidacji, w tym odrzucenie hasła przez politykę Firebase |
+| 401 | Niepoprawne dane logowania lub wyłączone konto |
+| 409 | E-mail jest już używany przy rejestracji |
+| 429 | Przekroczony limit prób. Nagłówek `Retry-After` jest zwracany, gdy czas jest znany |
+| 502 | Nieoczekiwana odpowiedź Firebase |
+| 503 | Firebase jest niedostępny lub wymaga poprawnej konfiguracji |
+
+Rejestracja i logowanie mają wspólny limit 10 żądań na minutę na adres IP połączenia. `GET /health` sprawdza dostępność procesu API.
+
+Testy jednostkowe adaptera HTTP korzystają z kontrolowanego `HttpMessageHandler` i działają bez połączenia z Firebase.
+
+Szczegóły protokołu opisuje [Firebase Authentication REST API](https://firebase.google.com/docs/reference/rest/auth).
