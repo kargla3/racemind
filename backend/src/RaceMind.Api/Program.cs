@@ -17,6 +17,7 @@ builder.Services.AddSwaggerGen(options =>
         BearerFormat = "JWT",
         Description = "Firebase ID token"
     });
+    options.OperationFilter<BearerSecurityOperationFilter>();
 });
 
 WebApplication app = builder.Build();
@@ -30,6 +31,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseRouting();
+app.UseAuthentication();
+app.UseAuthorization();
 app.UseRateLimiter();
 app.MapGet("/health", () => Results.Ok()).AllowAnonymous();
 app.MapControllers();

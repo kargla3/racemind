@@ -1,6 +1,6 @@
 # RaceMind API
 
-Backend wymaga SDK .NET 10. Wszystkie polecenia wykonuj z katalogu `backend/`.
+Backend wymaga SDK .NET 10 lub nowszego. Wszystkie polecenia wykonuj z katalogu `backend/`.
 
 ```powershell
 dotnet restore
@@ -16,13 +16,14 @@ dotnet format --verify-no-changes
 
    ```powershell
    dotnet user-secrets set "Firebase:ApiKey" "<FIREBASE_WEB_API_KEY>" --project src/RaceMind.Api
+   dotnet user-secrets set "Firebase:ProjectId" "<FIREBASE_PROJECT_ID>" --project src/RaceMind.Api
    ```
 
    W innym środowisku przekaż ustawienie `Firebase__ApiKey` przez konfigurację środowiska. W razie braku klucza operacje uwierzytelniania zwracają `503`.
 3. Uruchom aplikację poleceniem `dotnet run --project src/RaceMind.Api` i otwórz [Swagger UI](http://localhost:5095/swagger/index.html).
 4. Wybierz **Try it out** dla `POST /api/auth/register` i podaj e-mail oraz hasło w polach `email` i `password`. Sprawdź `POST /api/auth/login` z danymi utworzonego konta.
 
-Obie operacje są publiczne i zwracają `idToken`, `refreshToken` oraz `expiresIn` w sekundach. Swagger UI zawiera schemat Bearer dla tokenu Firebase. Obecne operacje publiczne działają bez tokenu. Dokumentacja Swagger jest dostępna w środowisku `Development`.
+Obie operacje są publiczne i zwracają `idToken`, `refreshToken` oraz `expiresIn` w sekundach. `GET /health`, rejestracja i logowanie są publiczne. Pozostałe endpointy, w tym `GET /api/auth/me`, wymagają nagłówka `Authorization: Bearer <idToken>`. `GET /api/auth/me` zwraca UID odczytany wyłącznie ze zweryfikowanego tokenu Firebase. Dokumentacja Swagger jest dostępna w środowisku `Development`.
 
 | Kod | Znaczenie |
 | --- | --- |

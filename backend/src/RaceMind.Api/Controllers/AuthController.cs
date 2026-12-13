@@ -18,10 +18,12 @@ namespace RaceMind.Api.Controllers;
 public sealed class AuthController : ControllerBase
 {
     private readonly IAuthenticationService _authenticationService;
+    private readonly ICurrentUser _currentUser;
 
-    public AuthController(IAuthenticationService authenticationService)
+    public AuthController(IAuthenticationService authenticationService, ICurrentUser currentUser)
     {
         _authenticationService = authenticationService;
+        _currentUser = currentUser;
     }
 
     [HttpPost("register")]
@@ -56,5 +58,13 @@ public sealed class AuthController : ControllerBase
         AuthenticationTokens tokens = await _authenticationService.LoginAsync(
             request.Email, request.Password, cancellationToken);
         return Ok(tokens);
+    }
+
+    [HttpGet("me")]
+    [ProducesResponseType<object>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public ActionResult<object> Me()
+    {
+        return Ok(new { uid = _currentUser.UserId });
     }
 }

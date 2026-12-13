@@ -1,9 +1,11 @@
 using System.Globalization;
 using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Mvc;
 using RaceMind.Api.Authentication;
 using RaceMind.Application.Abstractions.Authentication;
 using RaceMind.Infrastructure.Authentication;
+using ApplicationAuthenticationService = RaceMind.Application.Abstractions.Authentication.IAuthenticationService;
 
 namespace RaceMind.Api.Configuration;
 
@@ -20,8 +22,20 @@ internal static class AuthenticationConfiguration
         }
 
         string? apiKey = builder.Configuration["Firebase:ApiKey"];
+        string? projectId = builder.Configuration["Firebase:ProjectId"];
 
         builder.Services.AddSingleton(TimeProvider.System);
+        builder.Services.AddHttpContextAccessor();
+        builder.Services.AddScoped<ICurrentUser, CurrentUser>();
+        builder.Services.AddSingleton<IIdentityTokenVerifier>(_ => new FirebaseIdentityTokenVerifier(projectId));
+        builder.Services.AddAuthentication("FirebaseBearer")
+            .AddScheme<AuthenticationSchemeOptions, FirebaseAuthenticationHandler>("FirebaseBearer", _ => { });
+        builder.Services.AddAuthorization(options =>
+        {
+            options.FallbackPolicy = new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder("FirebaseBearer")
+                .RequireAuthenticatedUser()
+                .Build();
+        });
         builder.Services.AddHttpClient("FirebaseAuthentication", client =>
             {
                 client.BaseAddress = new Uri("https://identitytoolkit.googleapis.com/v1/");
@@ -33,7 +47,7 @@ internal static class AuthenticationConfiguration
                 UseCookies = false
             })
             .RemoveAllLoggers()
-            .AddTypedClient<IAuthenticationService>((client, services) =>
+            .AddTypedClient<ApplicationAuthenticationService>((client, services) =>
                 new FirebaseAuthenticationService(client, apiKey, services.GetRequiredService<TimeProvider>()));
 
         builder.Services.AddExceptionHandler<AuthenticationExceptionHandler>();

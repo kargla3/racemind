@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="../RaceMind.Application/RaceMind.Application.csproj" />
+    <PackageReference Include="FirebaseAdmin" Version="3.4.0" />
   </ItemGroup>
 </Project>
