@@ -11,6 +11,8 @@ using RaceMind.Application.Abstractions.Activities;
 using RaceMind.Application.Abstractions.Garmin;
 using RaceMind.Application.Garmin;
 using RaceMind.Application.Activities;
+using RaceMind.Application.Abstractions.Statistics;
+using RaceMind.Application.Statistics;
 using RaceMind.Infrastructure.Authentication;
 using RaceMind.Infrastructure.Activities;
 using RaceMind.Infrastructure.Garmin;
@@ -71,6 +73,7 @@ internal static class AuthenticationConfiguration
         builder.Services.AddScoped<IGarminConnectionService, GarminConnectionService>();
         builder.Services.AddScoped<IActivityImportService, ActivityImportService>();
         builder.Services.AddScoped<IActivityDetailsService, ActivityDetailsService>();
+        builder.Services.AddScoped<IStatisticsService, StatisticsService>();
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddScoped<ICurrentUser, CurrentUser>();
         builder.Services.AddSingleton<IIdentityTokenVerifier>(_ => new FirebaseIdentityTokenVerifier(projectId));

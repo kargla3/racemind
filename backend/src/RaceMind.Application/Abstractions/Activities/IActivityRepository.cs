@@ -14,6 +14,12 @@ public interface IActivityRepository
         string activityKey,
         CancellationToken cancellationToken);
 
+    Task<IReadOnlyList<Activity>> GetForStatisticsAsync(
+        string userId,
+        DateTimeOffset fromUtc,
+        DateTimeOffset toExclusiveUtc,
+        CancellationToken cancellationToken);
+
     Task SaveAsync(
         string userId,
         string activityKey,

@@ -77,6 +77,15 @@ public sealed class ActivityImportServiceTests
             return Task.FromResult(_activities.TryGetValue(activityKey, out Activity? activity) ? activity : null);
         }
 
+        public Task<IReadOnlyList<Activity>> GetForStatisticsAsync(
+            string userId,
+            DateTimeOffset fromUtc,
+            DateTimeOffset toExclusiveUtc,
+            CancellationToken cancellationToken)
+        {
+            return Task.FromResult<IReadOnlyList<Activity>>(_activities.Values.ToList());
+        }
+
         public Task SaveAsync(
             string userId,
             string activityKey,

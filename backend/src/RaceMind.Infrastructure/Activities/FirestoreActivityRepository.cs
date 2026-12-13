@@ -101,6 +101,37 @@ public sealed class FirestoreActivityRepository : IActivityRepository
         return new ActivityPage(items, nextCursor);
     }
 
+    public async Task<IReadOnlyList<Activity>> GetForStatisticsAsync(
+        string userId,
+        DateTimeOffset fromUtc,
+        DateTimeOffset toExclusiveUtc,
+        CancellationToken cancellationToken)
+    {
+        CollectionReference collection = _firestoreDb
+            .Collection("users")
+            .Document(userId)
+            .Collection("activities");
+        QuerySnapshot timestampSnapshot = await collection
+            .WhereGreaterThanOrEqualTo("time.startedAtUtc", Timestamp.FromDateTimeOffset(fromUtc))
+            .WhereLessThan("time.startedAtUtc", Timestamp.FromDateTimeOffset(toExclusiveUtc))
+            .GetSnapshotAsync(cancellationToken);
+        QuerySnapshot stringSnapshot = await collection
+            .WhereGreaterThanOrEqualTo("time.startedAtUtc", FormatTimestampString(fromUtc))
+            .WhereLessThan("time.startedAtUtc", FormatTimestampString(toExclusiveUtc))
+            .GetSnapshotAsync(cancellationToken);
+
+        Dictionary<string, DocumentSnapshot> documents = timestampSnapshot.Documents
+            .Concat(stringSnapshot.Documents)
+            .ToDictionary(document => document.Id, document => document);
+
+        return documents.Values
+            .Select(document => FirestoreActivitySerializer.Deserialize(document.ToDictionary()))
+            .ToList();
+    }
+
+    private static string FormatTimestampString(DateTimeOffset value)
+        => value.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:sszzz", System.Globalization.CultureInfo.InvariantCulture);
+
     public Task SaveAsync(
         string userId,
         string activityKey,

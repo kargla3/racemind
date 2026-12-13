@@ -50,12 +50,14 @@ internal static class FirestoreActivitySerializer
     private static object? ConvertStringToFirestoreValue(string? value)
     {
         if (value is not null
+            && value.Contains('T', StringComparison.Ordinal)
             && DateTimeOffset.TryParse(
                 value,
                 null,
                 System.Globalization.DateTimeStyles.RoundtripKind,
                 out DateTimeOffset timestamp)
-            && value.EndsWith('Z'))
+            && (value.EndsWith('Z')
+                || (value.Length >= 6 && (value[^6] is '+' or '-'))))
         {
             return Timestamp.FromDateTimeOffset(timestamp);
         }
