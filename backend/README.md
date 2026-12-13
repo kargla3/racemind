@@ -41,3 +41,13 @@ Rejestracja i logowanie mają wspólny limit 10 żądań na minutę na adres IP 
 Testy jednostkowe adaptera HTTP korzystają z kontrolowanego `HttpMessageHandler` i działają bez połączenia z Firebase.
 
 Szczegóły protokołu opisuje [Firebase Authentication REST API](https://firebase.google.com/docs/reference/rest/auth).
+
+## Poświadczenia Garmin
+
+Poświadczenia Garmin są zarządzane przez chronione endpointy:
+
+- `PUT /api/garmin/connection` z body `{ "apiKey": "..." }` zapisuje lub wymienia klucz,
+- `GET /api/garmin/connection` zwraca wyłącznie status i wersję poświadczeń,
+- `DELETE /api/garmin/connection` usuwa zapis bieżącego użytkownika.
+
+Klucz jest szyfrowany przez ASP.NET Core Data Protection przed zapisem w Firestore. Serwer potrzebuje `Firebase:ProjectId`, dostępu do Firestore przez Application Default Credentials oraz trwałego key ring Data Protection. Klucz Garmin i jego szyfrogram nie są zwracane w odpowiedziach.

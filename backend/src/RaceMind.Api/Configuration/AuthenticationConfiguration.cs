@@ -1,10 +1,16 @@
 using System.Globalization;
+using System.Security.Authentication;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.DataProtection;
+using Google.Cloud.Firestore;
 using RaceMind.Api.Authentication;
 using RaceMind.Application.Abstractions.Authentication;
+using RaceMind.Application.Abstractions.Garmin;
+using RaceMind.Application.Garmin;
 using RaceMind.Infrastructure.Authentication;
+using RaceMind.Infrastructure.Garmin;
 using ApplicationAuthenticationService = RaceMind.Application.Abstractions.Authentication.IAuthenticationService;
 
 namespace RaceMind.Api.Configuration;
@@ -25,6 +31,32 @@ internal static class AuthenticationConfiguration
         string? projectId = builder.Configuration["Firebase:ProjectId"];
 
         builder.Services.AddSingleton(TimeProvider.System);
+        builder.Services.AddDataProtection();
+        builder.Services.AddSingleton<ISecretProtector, DataProtectionSecretProtector>();
+        builder.Services.AddHttpClient("GarminPersonal", client =>
+        {
+            client.BaseAddress = new Uri("https://personal.connectapi.garmin.com/");
+            client.Timeout = TimeSpan.FromSeconds(15);
+        })
+        .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+        {
+            AllowAutoRedirect = false,
+            UseCookies = false,
+            SslProtocols = SslProtocols.Tls12
+        })
+        .RemoveAllLoggers();
+        builder.Services.AddSingleton<IGarminTokenProvider, GarminTokenProvider>();
+        builder.Services.AddSingleton<IGarminClient, GarminClient>();
+        builder.Services.AddSingleton<IGarminCredentialStore>(_ =>
+        {
+            if (string.IsNullOrWhiteSpace(projectId))
+            {
+                throw new InvalidOperationException("Firebase:ProjectId is required for Firestore.");
+            }
+
+            return new FirestoreGarminCredentialStore(FirestoreDb.Create(projectId));
+        });
+        builder.Services.AddScoped<IGarminConnectionService, GarminConnectionService>();
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddScoped<ICurrentUser, CurrentUser>();
         builder.Services.AddSingleton<IIdentityTokenVerifier>(_ => new FirebaseIdentityTokenVerifier(projectId));
@@ -51,6 +83,7 @@ internal static class AuthenticationConfiguration
                 new FirebaseAuthenticationService(client, apiKey, services.GetRequiredService<TimeProvider>()));
 
         builder.Services.AddExceptionHandler<AuthenticationExceptionHandler>();
+        builder.Services.AddExceptionHandler<GarminExceptionHandler>();
         builder.Services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
