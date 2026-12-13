@@ -74,3 +74,21 @@ Poświadczenia Garmin są zarządzane przez chronione endpointy:
 - `DELETE /api/garmin/connection` usuwa zapis bieżącego użytkownika.
 
 Klucz jest szyfrowany przez ASP.NET Core Data Protection przed zapisem w Firestore. Serwer potrzebuje `Firebase:ProjectId`, dostępu do Firestore przez Application Default Credentials oraz trwałego key ring Data Protection. Klucz Garmin i jego szyfrogram nie są zwracane w odpowiedziach.
+
+## Import i odczyt aktywności
+
+Import jest uruchamiany ręcznie dla zakresu dat i pobiera stronicowaną listę aktywności z Garmina:
+
+```http
+POST /api/garmin/import
+Content-Type: application/json
+
+{ "from": "2026-01-01", "toExclusive": "2026-02-01" }
+```
+
+Znormalizowane dane są zapisywane w Firestore pod `users/{uid}/activities/{activityKey}`.
+Pełne szczegóły nie są archiwizowane; są pobierane z Garmina na żądanie:
+
+- `GET /api/activities` — stronicowana lista aktywności z Firestore; filtr typu przez `sportTypeKey`,
+- `GET /api/activities/{activityKey}` — dane znormalizowane z Firestore,
+- `GET /api/activities/{activityKey}/details` — pełne szczegóły z Garmina.

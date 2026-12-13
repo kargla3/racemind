@@ -98,6 +98,38 @@ public sealed class GarminConnectionServiceTests
 
         public string? ApiKeyTested { get; private set; }
 
+        public Task<GarminSourceDocument> SearchActivitiesAsync(
+            string userId,
+            GarminActivitySearchRequest request,
+            CancellationToken cancellationToken)
+        {
+            throw new NotSupportedException();
+        }
+
+        public Task<GarminSourceDocument> GetActivityDetailsAsync(
+            string userId,
+            string sourceActivityId,
+            CancellationToken cancellationToken)
+        {
+            throw new NotSupportedException();
+        }
+
+        public Task<GarminSourceDocument> GetActivityWorkoutsAsync(
+            string userId,
+            string sourceActivityId,
+            CancellationToken cancellationToken)
+        {
+            throw new NotSupportedException();
+        }
+
+        public Task<GarminSourceDocument> DownloadActivityAsync(
+            string userId,
+            string sourceActivityId,
+            CancellationToken cancellationToken)
+        {
+            throw new NotSupportedException();
+        }
+
         public Task TestConnectionAsync(
             string userId,
             string apiKey,

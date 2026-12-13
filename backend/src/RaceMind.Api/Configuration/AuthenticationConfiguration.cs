@@ -7,9 +7,12 @@ using Microsoft.AspNetCore.DataProtection;
 using Google.Cloud.Firestore;
 using RaceMind.Api.Authentication;
 using RaceMind.Application.Abstractions.Authentication;
+using RaceMind.Application.Abstractions.Activities;
 using RaceMind.Application.Abstractions.Garmin;
 using RaceMind.Application.Garmin;
+using RaceMind.Application.Activities;
 using RaceMind.Infrastructure.Authentication;
+using RaceMind.Infrastructure.Activities;
 using RaceMind.Infrastructure.Garmin;
 using ApplicationAuthenticationService = RaceMind.Application.Abstractions.Authentication.IAuthenticationService;
 
@@ -56,7 +59,18 @@ internal static class AuthenticationConfiguration
 
             return new FirestoreGarminCredentialStore(FirestoreDb.Create(projectId));
         });
+        builder.Services.AddSingleton<IActivityRepository>(services =>
+        {
+            if (string.IsNullOrWhiteSpace(projectId))
+            {
+                throw new InvalidOperationException("Firebase:ProjectId is required for Firestore.");
+            }
+
+            return new FirestoreActivityRepository(FirestoreDb.Create(projectId));
+        });
         builder.Services.AddScoped<IGarminConnectionService, GarminConnectionService>();
+        builder.Services.AddScoped<IActivityImportService, ActivityImportService>();
+        builder.Services.AddScoped<IActivityDetailsService, ActivityDetailsService>();
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddScoped<ICurrentUser, CurrentUser>();
         builder.Services.AddSingleton<IIdentityTokenVerifier>(_ => new FirebaseIdentityTokenVerifier(projectId));

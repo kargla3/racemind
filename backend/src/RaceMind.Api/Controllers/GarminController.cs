@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using RaceMind.Application.Abstractions.Authentication;
+using RaceMind.Application.Abstractions.Activities;
 using RaceMind.Application.Abstractions.Garmin;
 
 namespace RaceMind.Api.Controllers;
@@ -9,15 +10,18 @@ namespace RaceMind.Api.Controllers;
 public sealed class GarminController : ControllerBase
 {
     private readonly ICurrentUser _currentUser;
+    private readonly IActivityImportService _activityImportService;
     private readonly IGarminClient _garminClient;
     private readonly IGarminConnectionService _connectionService;
 
     public GarminController(
         ICurrentUser currentUser,
+        IActivityImportService activityImportService,
         IGarminClient garminClient,
         IGarminConnectionService connectionService)
     {
         _currentUser = currentUser;
+        _activityImportService = activityImportService;
         _garminClient = garminClient;
         _connectionService = connectionService;
     }
@@ -71,5 +75,39 @@ public sealed class GarminController : ControllerBase
     {
         await _garminClient.TestConnectionAsync(_currentUser.UserId, cancellationToken);
         return Ok(new GarminConnectionTestResult(true));
+    }
+
+    [HttpPost("import")]
+    [ProducesResponseType<ActivityImportResult>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status502BadGateway)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
+    public async Task<ActionResult<ActivityImportResult>> ImportAsync(
+        ActivityImportRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (request.ToExclusive <= request.From)
+        {
+            ModelState.AddModelError(nameof(request.ToExclusive), "The end date must be after the start date.");
+        }
+
+        if (request.ToExclusive.DayNumber - request.From.DayNumber > 366)
+        {
+            ModelState.AddModelError(nameof(request.ToExclusive), "The import range cannot exceed 366 days.");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return ValidationProblem(ModelState);
+        }
+
+        ActivityImportResult result = await _activityImportService.ImportAsync(
+            _currentUser.UserId,
+            new Application.Abstractions.Activities.ActivityImportRequest(
+                request.From,
+                request.ToExclusive),
+            cancellationToken);
+        return Ok(result);
     }
 }
