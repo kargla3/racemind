@@ -5,15 +5,18 @@ namespace RaceMind.Application.Garmin;
 public sealed class GarminConnectionService : IGarminConnectionService
 {
     private readonly IGarminCredentialStore _credentialStore;
+    private readonly IGarminClient _garminClient;
     private readonly ISecretProtector _secretProtector;
     private readonly TimeProvider _timeProvider;
 
     public GarminConnectionService(
         IGarminCredentialStore credentialStore,
+        IGarminClient garminClient,
         ISecretProtector secretProtector,
         TimeProvider timeProvider)
     {
         _credentialStore = credentialStore;
+        _garminClient = garminClient;
         _secretProtector = secretProtector;
         _timeProvider = timeProvider;
     }
@@ -35,6 +38,8 @@ public sealed class GarminConnectionService : IGarminConnectionService
         {
             throw new ArgumentException("The Garmin API key is required.", nameof(apiKey));
         }
+
+        await _garminClient.TestConnectionAsync(userId, apiKey, cancellationToken);
 
         string credentialVersion = Guid.NewGuid().ToString("D");
         string protectedApiKey = _secretProtector.Protect(apiKey, userId);

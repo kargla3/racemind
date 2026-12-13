@@ -76,6 +76,19 @@ public sealed class GarminTokenProvider : IGarminTokenProvider
         }
     }
 
+    public Task<string> GetAccessTokenAsync(
+        string userId,
+        string apiKey,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(apiKey))
+        {
+            throw new ArgumentException("The Garmin API key is required.", nameof(apiKey));
+        }
+
+        return RequestAccessTokenAsync(apiKey, cancellationToken);
+    }
+
     private async Task<string> RequestAccessTokenAsync(string apiKey, CancellationToken cancellationToken)
     {
         using HttpRequestMessage request = new(HttpMethod.Post, "personalapitoken-service/personal-api/personal-api-key/token");

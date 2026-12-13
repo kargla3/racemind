@@ -17,9 +17,28 @@ public sealed class GarminClient : IGarminClient
         _tokenProvider = tokenProvider;
     }
 
+    public async Task TestConnectionAsync(
+        string userId,
+        string apiKey,
+        CancellationToken cancellationToken)
+    {
+        string accessToken = await _tokenProvider.GetAccessTokenAsync(
+            userId,
+            apiKey,
+            cancellationToken);
+        await TestConnectionWithTokenAsync(accessToken, cancellationToken);
+    }
+
     public async Task TestConnectionAsync(string userId, CancellationToken cancellationToken)
     {
         string accessToken = await _tokenProvider.GetAccessTokenAsync(userId, cancellationToken);
+        await TestConnectionWithTokenAsync(accessToken, cancellationToken);
+    }
+
+    private async Task TestConnectionWithTokenAsync(
+        string accessToken,
+        CancellationToken cancellationToken)
+    {
         HttpClient client = _httpClientFactory.CreateClient("GarminPersonal");
         using HttpRequestMessage request = new(HttpMethod.Get, UserSettingsPath);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
