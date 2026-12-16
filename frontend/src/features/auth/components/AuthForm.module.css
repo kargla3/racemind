@@ -1,0 +1,6 @@
+.card { width: min(100%, var(--auth-content-max-width)); box-sizing: border-box; padding: var(--space-8); border: 1px solid var(--color-border); border-radius: var(--radius-card); background: var(--color-surface); box-shadow: var(--shadow-card); }
+.card h1 { margin: 0; font-size: var(--font-title); letter-spacing: -.03em; }
+.description { margin: var(--space-2) 0 var(--space-6); color: var(--color-text-secondary); }
+.card form { display: grid; gap: var(--space-4); margin-top: var(--space-6); }
+.link { margin: var(--space-6) 0 0; text-align: center; color: var(--color-text-secondary); font-size: var(--font-caption); }
+.link a { color: var(--color-accent); font-weight: var(--font-weight-medium); }

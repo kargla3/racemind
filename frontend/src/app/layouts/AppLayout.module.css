@@ -1,0 +1,4 @@
+.shell { min-height: 100vh; }
+.header { display: flex; justify-content: space-between; align-items: center; max-width: var(--content-max-width); margin: 0 auto; padding: var(--space-4) var(--space-6); font-weight: var(--font-weight-semibold); }
+.content { max-width: var(--content-max-width); margin: 0 auto; padding: var(--space-8) var(--space-6); }
+.user { color: var(--color-text-secondary); font-size: var(--font-caption); }

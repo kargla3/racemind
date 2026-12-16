@@ -1,0 +1,1 @@
+.alert { border-radius: var(--radius-control); padding: var(--space-3); color: var(--color-danger); background: #fff0ef; font-size: var(--font-caption); }
