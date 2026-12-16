@@ -49,5 +49,7 @@ public sealed class ApplicationDbContext : IdentityDbContext<ApplicationUser, Id
                 .HasForeignKey<GarminCredentialEntity>(credential => credential.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
+
     }
 }
+

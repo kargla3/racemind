@@ -27,6 +27,16 @@ RaceMind udostępnia dokładnie pięć endpointów uwierzytelniania: `POST /api/
 
 Swagger działa w środowisku Development pod `/swagger`.
 
+## Predykcja
+
+Moduł predykcji korzysta wyłącznie z zapisanych aktywności i nie wywołuje Garmina podczas obliczeń. Udostępnia:
+
+- `GET /api/predictions/activities/{activityId}` — przeliczenie jednej aktywności wzorem Riegla,
+- `GET /api/predictions/overview` — średnią ważoną maksymalnie trzech najlepszych źródeł dla każdego dystansu z ostatnich 90 dni,
+- każdy poprawny bieg może być użyty jako referencja; użytkownik nie musi oznaczać benchmarku.
+
+Domyślne cele to 5 km, 10 km, półmaraton i maraton. Wynik `insufficientData` oznacza brak poprawnych biegów w oknie; moduł nie tworzy sztucznej predykcji. `asOfActivityId` wyznacza moment oceny, ale nie wymaga oznaczenia tego biegu jako benchmark.
+
 ## Docker Compose
 
 Skopiuj `.env.example` do `.env`, ustaw `POSTGRES_PASSWORD`, a następnie uruchom usługi:
@@ -48,3 +58,4 @@ dotnet build --no-restore
 dotnet test --no-build
 dotnet format --verify-no-changes
 ```
+

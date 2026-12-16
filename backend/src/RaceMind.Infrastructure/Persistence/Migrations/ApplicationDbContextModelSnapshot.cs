@@ -352,3 +352,4 @@ namespace RaceMind.Infrastructure.Persistence.Migrations
         }
     }
 }
+

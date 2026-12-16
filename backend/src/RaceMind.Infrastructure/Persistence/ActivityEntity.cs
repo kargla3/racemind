@@ -20,3 +20,4 @@ public sealed class ActivityEntity
 
     public ApplicationUser User { get; set; } = null!;
 }
+

@@ -209,3 +209,4 @@ public sealed class PostgreSqlActivityRepository : IActivityRepository
 
     private sealed record ActivityCursor(int Version, DateTimeOffset StartedAtUtc, string ActivityKey);
 }
+

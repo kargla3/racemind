@@ -10,13 +10,16 @@ using RaceMind.Api.Authentication;
 using RaceMind.Application.Abstractions.Activities;
 using RaceMind.Application.Abstractions.Authentication;
 using RaceMind.Application.Abstractions.Garmin;
+using RaceMind.Application.Abstractions.Prediction;
 using RaceMind.Application.Abstractions.Statistics;
 using RaceMind.Application.Activities;
 using RaceMind.Application.Garmin;
+using RaceMind.Application.Prediction;
 using RaceMind.Application.Statistics;
 using RaceMind.Infrastructure.Activities;
 using RaceMind.Infrastructure.Authentication;
 using RaceMind.Infrastructure.Garmin;
+using RaceMind.Infrastructure.Prediction;
 
 namespace RaceMind.Api.Configuration;
 
@@ -69,6 +72,12 @@ internal static class AuthenticationConfiguration
         builder.Services.AddScoped<IActivityImportService, ActivityImportService>();
         builder.Services.AddScoped<IActivityDetailsService, ActivityDetailsService>();
         builder.Services.AddScoped<IStatisticsService, StatisticsService>();
+        PredictionOptions predictionOptions = new();
+        builder.Services.AddSingleton(predictionOptions);
+        builder.Services.AddScoped<IPredictionActivityReader, PostgreSqlPredictionActivityReader>();
+        builder.Services.AddScoped<IRacePredictionStrategy, RiegelPredictionStrategy>();
+        builder.Services.AddScoped<IPredictionAggregator, PredictionAggregator>();
+        builder.Services.AddScoped<IRacePredictionService, RacePredictionService>();
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddScoped<ICurrentUser, CurrentUser>();
         builder.Services.AddScoped<IAuthenticationService, IdentityAuthenticationService>();
@@ -120,3 +129,4 @@ internal static class AuthenticationConfiguration
         });
     }
 }
+
