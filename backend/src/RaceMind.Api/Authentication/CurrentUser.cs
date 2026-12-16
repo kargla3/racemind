@@ -12,6 +12,13 @@ internal sealed class CurrentUser : ICurrentUser
         _httpContextAccessor = httpContextAccessor;
     }
 
-    public string UserId => _httpContextAccessor.HttpContext?.User.FindFirstValue(ClaimTypes.NameIdentifier)
-        ?? throw new InvalidOperationException("The current request has no authenticated user.");
+    public Guid UserId
+    {
+        get
+        {
+            string value = _httpContextAccessor.HttpContext?.User.FindFirstValue(ClaimTypes.NameIdentifier)
+                ?? throw new InvalidOperationException("The current request has no authenticated user.");
+            return Guid.Parse(value);
+        }
+    }
 }

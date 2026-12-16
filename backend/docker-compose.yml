@@ -1,27 +1,55 @@
 services:
+  racemind-postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-racemind}
+      POSTGRES_USER: ${POSTGRES_USER:-racemind}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
   racemind-api:
     image: racemind-api:local
     build:
       context: .
       dockerfile: Dockerfile
+    depends_on:
+      racemind-postgres:
+        condition: service_healthy
+      racemind-migrations:
+        condition: service_completed_successfully
     environment:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
       ASPNETCORE_HTTP_PORTS: 8080
-      Firebase__ApiKey: ${FIREBASE_API_KEY:?Set FIREBASE_API_KEY in .env}
-      Firebase__ProjectId: ${FIREBASE_PROJECT_ID:?Set FIREBASE_PROJECT_ID in .env}
-      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firebase-service-account.json
+      ConnectionStrings__DefaultConnection: Host=racemind-postgres;Port=5432;Database=${POSTGRES_DB:-racemind};Username=${POSTGRES_USER:-racemind};Password=${POSTGRES_PASSWORD}
     ports:
       - "${RACEMIND_PORT:-5095}:8080"
-    secrets:
-      - source: firebase_service_account
-        target: firebase-service-account.json
     volumes:
       - dataprotection-keys:/root/.aspnet/DataProtection-Keys
     restart: unless-stopped
 
-secrets:
-  firebase_service_account:
-    file: ${FIREBASE_SERVICE_ACCOUNT_FILE:?Set FIREBASE_SERVICE_ACCOUNT_FILE in .env}
+  racemind-migrations:
+    image: racemind-api:migrations
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: build
+    depends_on:
+      racemind-postgres:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      ConnectionStrings__DefaultConnection: Host=racemind-postgres;Port=5432;Database=${POSTGRES_DB:-racemind};Username=${POSTGRES_USER:-racemind};Password=${POSTGRES_PASSWORD}
+    command:
+      ["dotnet", "tool", "run", "dotnet-ef", "database", "update", "--project", "src/RaceMind.Infrastructure", "--startup-project", "src/RaceMind.Api"]
+    restart: "no"
 
 volumes:
+  postgres-data:
   dataprotection-keys:

@@ -5,6 +5,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update \
     && apt-get install --yes --no-install-recommends \
         ca-certificates \
+        libgssapi-krb5-2 \
         wget \
     && wget --no-verbose https://packages.microsoft.com/config/ubuntu/24.04/packages-microsoft-prod.deb \
         --output-document /tmp/packages-microsoft-prod.deb \
@@ -25,6 +26,7 @@ COPY tests/RaceMind.UnitTests/RaceMind.UnitTests.csproj tests/RaceMind.UnitTests
 RUN dotnet restore RaceMind.sln
 
 COPY . .
+RUN dotnet tool restore
 RUN dotnet publish src/RaceMind.Api/RaceMind.Api.csproj \
     --configuration Release \
     --no-restore \
@@ -38,6 +40,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update \
     && apt-get install --yes --no-install-recommends \
         ca-certificates \
+        libgssapi-krb5-2 \
         wget \
     && wget --no-verbose https://packages.microsoft.com/config/ubuntu/24.04/packages-microsoft-prod.deb \
         --output-document /tmp/packages-microsoft-prod.deb \

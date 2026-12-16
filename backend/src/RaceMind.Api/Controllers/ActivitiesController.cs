@@ -52,7 +52,7 @@ public sealed class ActivitiesController : ControllerBase
         }
 
         ActivityPage page = await _activityRepository.GetPageAsync(
-            _currentUser.UserId,
+            _currentUser.UserId.ToString("D"),
             new ActivityListRequest(from, toExclusive, limit, cursor, sportTypeKey),
             cancellationToken);
         return Ok(page);
@@ -66,7 +66,7 @@ public sealed class ActivitiesController : ControllerBase
         CancellationToken cancellationToken)
     {
         Activity? activity = await _activityRepository.GetAsync(
-            _currentUser.UserId,
+            _currentUser.UserId.ToString("D"),
             activityKey,
             cancellationToken);
         return activity is null ? NotFound() : Ok(activity);
@@ -83,7 +83,7 @@ public sealed class ActivitiesController : ControllerBase
         CancellationToken cancellationToken)
     {
         Activity? activity = await _activityRepository.GetAsync(
-            _currentUser.UserId,
+            _currentUser.UserId.ToString("D"),
             activityKey,
             cancellationToken);
         if (activity is null)
@@ -92,7 +92,7 @@ public sealed class ActivitiesController : ControllerBase
         }
 
         Activity? details = await _activityDetailsService.GetAsync(
-            _currentUser.UserId,
+            _currentUser.UserId.ToString("D"),
             activityKey,
             cancellationToken);
         return details is null ? NotFound() : Ok(details);

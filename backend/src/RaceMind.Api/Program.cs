@@ -6,6 +6,7 @@ WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers()
     .AddJsonOptions(options => options.AllowInputFormatterExceptionMessages = false);
 builder.Services.AddProblemDetails();
+builder.Services.AddEndpointsApiExplorer();
 builder.AddRaceMindAuthentication();
 builder.Services.AddSwaggerGen(options =>
 {
@@ -14,8 +15,8 @@ builder.Services.AddSwaggerGen(options =>
     {
         Type = SecuritySchemeType.Http,
         Scheme = "bearer",
-        BearerFormat = "JWT",
-        Description = "Firebase ID token"
+        BearerFormat = "Identity Bearer token",
+        Description = "ASP.NET Core Identity Bearer token"
     });
     options.OperationFilter<BearerSecurityOperationFilter>();
 });

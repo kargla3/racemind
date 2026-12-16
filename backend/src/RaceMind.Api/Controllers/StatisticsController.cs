@@ -41,7 +41,7 @@ public sealed class StatisticsController : ControllerBase
         }
 
         WeeklyStatisticsResponse result = await _statisticsService.GetWeeklyAsync(
-            _currentUser.UserId,
+            _currentUser.UserId.ToString("D"),
             from,
             toExclusive,
             cancellationToken);
@@ -55,7 +55,7 @@ public sealed class StatisticsController : ControllerBase
         CancellationToken cancellationToken)
     {
         VolumeChangeResponse result = await _statisticsService.GetVolumeChangeAsync(
-            _currentUser.UserId,
+            _currentUser.UserId.ToString("D"),
             weekStart,
             cancellationToken);
         return Ok(result);

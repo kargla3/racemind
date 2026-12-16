@@ -1,22 +1,22 @@
 using System.Globalization;
 using System.Security.Authentication;
 using System.Threading.RateLimiting;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.DataProtection;
-using Google.Cloud.Firestore;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using RaceMind.Api.Authentication;
-using RaceMind.Application.Abstractions.Authentication;
 using RaceMind.Application.Abstractions.Activities;
+using RaceMind.Application.Abstractions.Authentication;
 using RaceMind.Application.Abstractions.Garmin;
-using RaceMind.Application.Garmin;
-using RaceMind.Application.Activities;
 using RaceMind.Application.Abstractions.Statistics;
+using RaceMind.Application.Activities;
+using RaceMind.Application.Garmin;
 using RaceMind.Application.Statistics;
-using RaceMind.Infrastructure.Authentication;
 using RaceMind.Infrastructure.Activities;
+using RaceMind.Infrastructure.Authentication;
 using RaceMind.Infrastructure.Garmin;
-using ApplicationAuthenticationService = RaceMind.Application.Abstractions.Authentication.IAuthenticationService;
 
 namespace RaceMind.Api.Configuration;
 
@@ -26,17 +26,28 @@ internal static class AuthenticationConfiguration
 
     public static void AddRaceMindAuthentication(this WebApplicationBuilder builder)
     {
-        if (builder.Configuration.GetValue<bool>("Firebase:UseAuthEmulator")
-            || !string.IsNullOrWhiteSpace(builder.Configuration["FIREBASE_AUTH_EMULATOR_HOST"]))
+        string? connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+        if (string.IsNullOrWhiteSpace(connectionString))
         {
-            throw new InvalidOperationException("Remove the Firebase Authentication emulator settings before starting the API.");
+            throw new InvalidOperationException("ConnectionStrings:DefaultConnection is required for ASP.NET Core Identity.");
         }
-
-        string? apiKey = builder.Configuration["Firebase:ApiKey"];
-        string? projectId = builder.Configuration["Firebase:ProjectId"];
 
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddDataProtection();
+        builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseNpgsql(connectionString));
+        builder.Services.AddIdentityApiEndpoints<ApplicationUser>(options =>
+            {
+                options.User.RequireUniqueEmail = true;
+                options.Password.RequiredLength = 6;
+                options.Password.RequireDigit = false;
+                options.Password.RequireNonAlphanumeric = false;
+                options.Password.RequireUppercase = false;
+                options.Password.RequireLowercase = false;
+                options.Lockout.AllowedForNewUsers = true;
+                options.Lockout.MaxFailedAccessAttempts = 5;
+                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+            })
+            .AddEntityFrameworkStores<ApplicationDbContext>();
         builder.Services.AddSingleton<ISecretProtector, DataProtectionSecretProtector>();
         builder.Services.AddHttpClient("GarminPersonal", client =>
         {
@@ -50,56 +61,30 @@ internal static class AuthenticationConfiguration
             SslProtocols = SslProtocols.Tls13
         })
         .RemoveAllLoggers();
-        builder.Services.AddSingleton<IGarminTokenProvider, GarminTokenProvider>();
-        builder.Services.AddSingleton<IGarminClient, GarminClient>();
-        builder.Services.AddSingleton<IGarminCredentialStore>(_ =>
-        {
-            if (string.IsNullOrWhiteSpace(projectId))
-            {
-                throw new InvalidOperationException("Firebase:ProjectId is required for Firestore.");
-            }
-
-            return new FirestoreGarminCredentialStore(FirestoreDb.Create(projectId));
-        });
-        builder.Services.AddSingleton<IActivityRepository>(services =>
-        {
-            if (string.IsNullOrWhiteSpace(projectId))
-            {
-                throw new InvalidOperationException("Firebase:ProjectId is required for Firestore.");
-            }
-
-            return new FirestoreActivityRepository(FirestoreDb.Create(projectId));
-        });
+        builder.Services.AddScoped<IGarminTokenProvider, GarminTokenProvider>();
+        builder.Services.AddScoped<IGarminClient, GarminClient>();
+        builder.Services.AddScoped<IGarminCredentialStore, PostgreSqlGarminCredentialStore>();
+        builder.Services.AddScoped<IActivityRepository, PostgreSqlActivityRepository>();
         builder.Services.AddScoped<IGarminConnectionService, GarminConnectionService>();
         builder.Services.AddScoped<IActivityImportService, ActivityImportService>();
         builder.Services.AddScoped<IActivityDetailsService, ActivityDetailsService>();
         builder.Services.AddScoped<IStatisticsService, StatisticsService>();
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddScoped<ICurrentUser, CurrentUser>();
-        builder.Services.AddSingleton<IIdentityTokenVerifier>(_ => new FirebaseIdentityTokenVerifier(projectId));
-        builder.Services.AddAuthentication("FirebaseBearer")
-            .AddScheme<AuthenticationSchemeOptions, FirebaseAuthenticationHandler>("FirebaseBearer", _ => { });
+        builder.Services.AddScoped<IAuthenticationService, IdentityAuthenticationService>();
+        builder.Services.Configure<BearerTokenOptions>(IdentityConstants.BearerScheme, options =>
+            {
+                options.BearerTokenExpiration = TimeSpan.FromMinutes(15);
+                options.RefreshTokenExpiration = TimeSpan.FromDays(14);
+            });
         builder.Services.AddAuthorization(options =>
         {
-            options.FallbackPolicy = new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder("FirebaseBearer")
+            options.FallbackPolicy = new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder(
+                IdentityConstants.BearerScheme)
                 .RequireAuthenticatedUser()
                 .Build();
         });
-        builder.Services.AddHttpClient("FirebaseAuthentication", client =>
-            {
-                client.BaseAddress = new Uri("https://identitytoolkit.googleapis.com/v1/");
-                client.Timeout = TimeSpan.FromSeconds(10);
-            })
-            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
-            {
-                AllowAutoRedirect = false,
-                UseCookies = false
-            })
-            .RemoveAllLoggers()
-            .AddTypedClient<ApplicationAuthenticationService>((client, services) =>
-                new FirebaseAuthenticationService(client, apiKey, services.GetRequiredService<TimeProvider>()));
 
-        builder.Services.AddExceptionHandler<AuthenticationExceptionHandler>();
         builder.Services.AddExceptionHandler<GarminExceptionHandler>();
         builder.Services.AddRateLimiter(options =>
         {

@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
-using RaceMind.Application.Abstractions.Authentication;
 using RaceMind.Application.Abstractions.Activities;
+using RaceMind.Application.Abstractions.Authentication;
 using RaceMind.Application.Abstractions.Garmin;
 
 namespace RaceMind.Api.Controllers;
@@ -40,7 +40,7 @@ public sealed class GarminController : ControllerBase
         }
 
         GarminConnectionStatus status = await _connectionService.SaveApiKeyAsync(
-            _currentUser.UserId,
+            _currentUser.UserId.ToString("D"),
             request.ApiKey,
             cancellationToken);
         return Ok(status);
@@ -52,7 +52,7 @@ public sealed class GarminController : ControllerBase
         CancellationToken cancellationToken)
     {
         GarminConnectionStatus status = await _connectionService.GetStatusAsync(
-            _currentUser.UserId,
+            _currentUser.UserId.ToString("D"),
             cancellationToken);
         return Ok(status);
     }
@@ -61,7 +61,7 @@ public sealed class GarminController : ControllerBase
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> DeleteConnectionAsync(CancellationToken cancellationToken)
     {
-        await _connectionService.DeleteAsync(_currentUser.UserId, cancellationToken);
+        await _connectionService.DeleteAsync(_currentUser.UserId.ToString("D"), cancellationToken);
         return NoContent();
     }
 
@@ -73,7 +73,7 @@ public sealed class GarminController : ControllerBase
     public async Task<ActionResult<GarminConnectionTestResult>> TestConnectionAsync(
         CancellationToken cancellationToken)
     {
-        await _garminClient.TestConnectionAsync(_currentUser.UserId, cancellationToken);
+        await _garminClient.TestConnectionAsync(_currentUser.UserId.ToString("D"), cancellationToken);
         return Ok(new GarminConnectionTestResult(true));
     }
 
@@ -103,7 +103,7 @@ public sealed class GarminController : ControllerBase
         }
 
         ActivityImportResult result = await _activityImportService.ImportAsync(
-            _currentUser.UserId,
+            _currentUser.UserId.ToString("D"),
             new Application.Abstractions.Activities.ActivityImportRequest(
                 request.From,
                 request.ToExclusive),
