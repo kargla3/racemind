@@ -17,7 +17,7 @@ services:
   racemind-api:
     image: racemind-api:local
     build:
-      context: .
+      context: ./backend
       dockerfile: Dockerfile
     depends_on:
       racemind-postgres:
@@ -34,10 +34,28 @@ services:
       - dataprotection-keys:/root/.aspnet/DataProtection-Keys
     restart: unless-stopped
 
+  racemind-frontend:
+    image: racemind-frontend:local
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    depends_on:
+      racemind-api:
+        condition: service_started
+    environment:
+      VITE_API_BASE_URL: /api
+      API_PROXY_TARGET: http://racemind-api:8080
+      DEV_HOST: 0.0.0.0
+      DEV_PORT: 5173
+      VITE_API_TIMEOUT_MS: 15000
+    ports:
+      - "${FRONTEND_PORT:-5173}:5173"
+    restart: unless-stopped
+
   racemind-migrations:
     image: racemind-api:migrations
     build:
-      context: .
+      context: ./backend
       dockerfile: Dockerfile
       target: build
     depends_on:

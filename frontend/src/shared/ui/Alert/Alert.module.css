@@ -1,1 +1,3 @@
-.alert { border-radius: var(--radius-control); padding: var(--space-3); color: var(--color-danger); background: #fff0ef; font-size: var(--font-caption); }
+.alert { border-radius: var(--radius-control); padding: var(--space-3); font-size: var(--font-caption); }
+.error { color: var(--color-danger); background: #fff0ef; }
+.success { color: var(--color-success); background: #edf9f1; }

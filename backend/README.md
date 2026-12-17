@@ -1,5 +1,7 @@
 # RaceMind API
 
+Compose znajduje się w katalogu głównym repozytorium. Polecenia `docker compose` wykonuj z root projektu, nie z `backend/`.
+
 Backend wymaga .NET 10. Polecenia wykonuj z katalogu `backend/`.
 
 ## ASP.NET Core Identity i PostgreSQL
@@ -39,7 +41,7 @@ Domyślne cele to 5 km, 10 km, półmaraton i maraton. Wynik `insufficientData` 
 
 ## Docker Compose
 
-Skopiuj `.env.example` do `.env`, ustaw `POSTGRES_PASSWORD`, a następnie uruchom usługi:
+Z katalogu głównego skopiuj `.env.example` do `.env`, ustaw `POSTGRES_PASSWORD`, a następnie uruchom usługi:
 
 ```powershell
 Copy-Item .env.example .env

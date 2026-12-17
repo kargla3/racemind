@@ -35,7 +35,8 @@ export function createHttpClient(tokenProvider: TokenProvider, refresh: RefreshH
         );
       }
       if (response.status === 204) return undefined as T;
-      return (await response.json()) as T;
+      const body = await response.text();
+      return body ? (JSON.parse(body) as T) : (undefined as T);
     } catch (error) {
       if (error instanceof ApiError) throw error;
       if (error instanceof DOMException && error.name === 'AbortError') {

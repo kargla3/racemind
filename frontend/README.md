@@ -14,6 +14,18 @@ npm run dev
 
 Frontend działa pod `http://localhost:5173`, a `/api` jest przekazywane do backendu.
 
+## Docker Compose
+
+Z katalogu głównego repozytorium uruchom cały stos:
+
+```powershell
+Copy-Item .env.example .env
+# Ustaw POSTGRES_PASSWORD w pliku .env
+docker compose up --build
+```
+
+Frontend będzie dostępny pod `http://localhost:5173`. W Compose `API_PROXY_TARGET` wskazuje na usługę `racemind-api`, nie na `localhost`.
+
 | Parametr | Znaczenie |
 | --- | --- |
 | `VITE_API_BASE_URL` | publiczna ścieżka/adres API, domyślnie `/api` |
