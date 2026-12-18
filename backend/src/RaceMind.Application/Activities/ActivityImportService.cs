@@ -24,13 +24,27 @@ public sealed class ActivityImportService : IActivityImportService
         _timeProvider = timeProvider;
     }
 
-    public async Task<ActivityImportResult> ImportAsync(
+    public Task<ActivityImportResult> ImportAsync(
         string userId,
         ActivityImportRequest request,
         CancellationToken cancellationToken)
     {
         ValidateRequest(request);
+        return ImportPagesAsync(userId, new GarminActivitySearchRequest
+        {
+            StartDate = request.From.ToString("yyyy-MM-dd"),
+            EndDate = request.ToExclusive.AddDays(-1).ToString("yyyy-MM-dd")
+        }, cancellationToken);
+    }
 
+    public Task<ActivityImportResult> ImportHistoryAsync(string userId, CancellationToken cancellationToken)
+        => ImportPagesAsync(userId, new GarminActivitySearchRequest(), cancellationToken);
+
+    private async Task<ActivityImportResult> ImportPagesAsync(
+        string userId,
+        GarminActivitySearchRequest search,
+        CancellationToken cancellationToken)
+    {
         int created = 0;
         int updated = 0;
         int unchanged = 0;
@@ -43,12 +57,10 @@ public sealed class ActivityImportService : IActivityImportService
             cancellationToken.ThrowIfCancellationRequested();
             GarminSourceDocument sourcePage = await _garminClient.SearchActivitiesAsync(
                 userId,
-                new GarminActivitySearchRequest
+                search with
                 {
                     Start = page * PageSize,
-                    Limit = PageSize,
-                    StartDate = request.From.ToString("yyyy-MM-dd"),
-                    EndDate = request.ToExclusive.AddDays(-1).ToString("yyyy-MM-dd")
+                    Limit = PageSize
                 },
                 cancellationToken);
 

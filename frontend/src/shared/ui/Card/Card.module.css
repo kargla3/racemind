@@ -1,0 +1,44 @@
+.card {
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.feature {
+  --metric-secondary: var(--color-on-feature-muted);
+  color: var(--color-on-feature);
+  border-color: var(--color-feature);
+  background: var(--color-feature);
+}
+
+.form {
+  padding: var(--space-5);
+}
+
+.link {
+  display: block;
+  color: var(--color-text);
+  text-decoration: none;
+  transition: background-color var(--motion-fast), border-color var(--motion-fast), box-shadow var(--motion-fast);
+}
+
+.link:hover {
+  border-color: var(--color-accent);
+  box-shadow: var(--shadow-hover);
+}
+
+.link:active {
+  background: var(--color-accent-soft);
+}
+
+@media (min-width: 48rem) {
+  .card {
+    padding: var(--space-5);
+  }
+
+  .form {
+    padding: var(--space-8);
+  }
+}

@@ -1,11 +1,13 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.RateLimiting;
 using RaceMind.Api.Authentication;
 using RaceMind.Api.Configuration;
 using RaceMind.Application.Abstractions.Authentication;
 using RaceMind.Infrastructure.Authentication;
+using AuthenticationHttpExtensions = Microsoft.AspNetCore.Authentication.AuthenticationHttpContextExtensions;
 
 namespace RaceMind.Api.Controllers;
 
@@ -15,6 +17,9 @@ namespace RaceMind.Api.Controllers;
 [ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
 public sealed class AuthController : ControllerBase
 {
+    private bool IsBrowserSession => Request.Headers["X-RaceMind-Session"] == "browser";
+    private bool IsCrossOrigin => Request.Headers["Sec-Fetch-Site"].ToString() is "cross-site" or "same-site";
+
     private readonly IAuthenticationService _authenticationService;
     private readonly ICurrentUser _currentUser;
     private readonly UserManager<ApplicationUser> _userManager;
@@ -67,10 +72,12 @@ public sealed class AuthController : ControllerBase
         LoginRequest request,
         CancellationToken cancellationToken)
     {
+        if (IsBrowserSession && IsCrossOrigin) return StatusCode(StatusCodes.Status403Forbidden);
         AuthenticationOperationResult result = await _authenticationService.LoginAsync(
             request.Email,
             request.Password,
-            cancellationToken);
+            cancellationToken,
+            IsBrowserSession ? BrowserTokenHandler.SchemeName : null);
         return result switch
         {
             AuthenticationOperationResult.Success => new EmptyResult(),
@@ -92,31 +99,57 @@ public sealed class AuthController : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> RefreshAsync(
-        RefreshRequest request,
+        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] RefreshRequest? request,
         CancellationToken cancellationToken)
     {
+        if (IsBrowserSession && IsCrossOrigin) return StatusCode(StatusCodes.Status403Forbidden);
+
+        string? refreshToken = IsBrowserSession
+            ? Request.Cookies[BrowserTokenHandler.RefreshCookie]
+            : request?.RefreshToken;
+        if (!IsBrowserSession && string.IsNullOrWhiteSpace(refreshToken))
+        {
+            return CreateValidationProblem("refreshToken", "A refresh token is required.");
+        }
+
+        if (string.IsNullOrWhiteSpace(refreshToken)) return Unauthorized();
         AuthenticationOperationResult result = await _authenticationService.RefreshAsync(
-            request.RefreshToken,
-            cancellationToken);
-        return result == AuthenticationOperationResult.Success
-            ? new EmptyResult()
-            : Unauthorized(new ProblemDetails
-            {
-                Status = StatusCodes.Status401Unauthorized,
-                Title = "The refresh token is invalid or expired."
-            });
+            refreshToken,
+            cancellationToken,
+            IsBrowserSession ? BrowserTokenHandler.SchemeName : null);
+        if (result == AuthenticationOperationResult.Success) return new EmptyResult();
+
+        if (IsBrowserSession)
+        {
+            await AuthenticationHttpExtensions.SignOutAsync(HttpContext, BrowserTokenHandler.SchemeName);
+        }
+
+        return Unauthorized(new ProblemDetails
+        {
+            Status = StatusCodes.Status401Unauthorized,
+            Title = "The refresh token is invalid or expired."
+        });
     }
 
     [HttpPost("logout")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> LogoutAsync(CancellationToken cancellationToken)
     {
+        if (IsBrowserSession && IsCrossOrigin) return StatusCode(StatusCodes.Status403Forbidden);
         AuthenticationOperationResult result = await _authenticationService.LogoutAsync(
             _currentUser.UserId,
             cancellationToken);
-        return result == AuthenticationOperationResult.Success
-            ? NoContent()
-            : Problem("The session could not be revoked.", statusCode: StatusCodes.Status503ServiceUnavailable);
+        if (result != AuthenticationOperationResult.Success)
+        {
+            return Problem("The session could not be revoked.", statusCode: StatusCodes.Status503ServiceUnavailable);
+        }
+
+        if (IsBrowserSession)
+        {
+            await AuthenticationHttpExtensions.SignOutAsync(HttpContext, BrowserTokenHandler.SchemeName);
+        }
+
+        return NoContent();
     }
 
     [HttpGet("me")]

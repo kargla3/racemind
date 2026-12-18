@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using RaceMind.Api.Garmin;
 using RaceMind.Application.Abstractions.Activities;
 using RaceMind.Application.Abstractions.Authentication;
 using RaceMind.Application.Abstractions.Garmin;
@@ -13,17 +14,20 @@ public sealed class GarminController : ControllerBase
     private readonly IActivityImportService _activityImportService;
     private readonly IGarminClient _garminClient;
     private readonly IGarminConnectionService _connectionService;
+    private readonly GarminSynchronizationWakeup _synchronizationWakeup;
 
     public GarminController(
         ICurrentUser currentUser,
         IActivityImportService activityImportService,
         IGarminClient garminClient,
-        IGarminConnectionService connectionService)
+        IGarminConnectionService connectionService,
+        GarminSynchronizationWakeup synchronizationWakeup)
     {
         _currentUser = currentUser;
         _activityImportService = activityImportService;
         _garminClient = garminClient;
         _connectionService = connectionService;
+        _synchronizationWakeup = synchronizationWakeup;
     }
 
     [HttpPut("connection")]
@@ -43,6 +47,7 @@ public sealed class GarminController : ControllerBase
             _currentUser.UserId.ToString("D"),
             request.ApiKey,
             cancellationToken);
+        _synchronizationWakeup.Notify();
         return Ok(status);
     }
 

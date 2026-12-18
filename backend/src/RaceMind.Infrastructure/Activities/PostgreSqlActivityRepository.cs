@@ -56,6 +56,14 @@ public sealed class PostgreSqlActivityRepository : IActivityRepository
             query = query.Where(activity => activity.SportTypeKey == request.SportTypeKey);
         }
 
+        if (request.RunningOnly)
+        {
+            query = query.Where(activity => activity.SportTypeKey != null
+                && (EF.Functions.ILike(activity.SportTypeKey, "%running%")
+                    || EF.Functions.ILike(activity.SportTypeKey, @"%\_run", @"\")
+                    || EF.Functions.ILike(activity.SportTypeKey, "run")));
+        }
+
         if (!string.IsNullOrWhiteSpace(request.Cursor))
         {
             ActivityCursor cursor = DecodeCursor(request.Cursor);
@@ -156,7 +164,8 @@ public sealed class PostgreSqlActivityRepository : IActivityRepository
             activity.DistanceMeters,
             activity.Time?.TimerDurationSeconds,
             activity.HeartRate?.AverageBpm,
-            entity.SportTypeKey);
+            entity.SportTypeKey,
+            activity.Time?.ElapsedDurationSeconds);
     }
 
     private static Activity Deserialize(string payload)

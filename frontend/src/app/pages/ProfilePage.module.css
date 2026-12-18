@@ -1,0 +1,48 @@
+.grid {
+  display: grid;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.account, .status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.account p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--widget-icon-size);
+  aspect-ratio: 1;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  font-weight: var(--font-weight-bold);
+}
+
+.status {
+  color: var(--color-success);
+  font-size: var(--font-caption);
+}
+
+.status svg {
+  flex: none;
+}
+
+@media (min-width: 48rem) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .session {
+    grid-column: 1 / -1;
+  }
+}

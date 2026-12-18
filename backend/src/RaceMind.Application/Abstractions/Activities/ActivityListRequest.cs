@@ -5,4 +5,5 @@ public sealed record ActivityListRequest(
     DateTimeOffset? ToExclusiveUtc,
     int Limit,
     string? Cursor,
-    string? SportTypeKey);
+    string? SportTypeKey,
+    bool RunningOnly = false);

@@ -1,0 +1,66 @@
+.activity {
+  height: 100%;
+}
+
+.activity .card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  text-align: left;
+}
+
+.heading {
+  display: grid;
+  flex: 1;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-3);
+}
+.icon {
+  display: grid;
+  place-items: center;
+  width: var(--widget-icon-size);
+  aspect-ratio: 1;
+  border-radius: var(--radius-control);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.description {
+  padding-block: var(--space-1);
+  overflow-wrap: anywhere;
+}
+
+.description h3 {
+  margin: 0;
+  font-size: var(--font-card-title);
+  font-weight: var(--font-weight-bold);
+}
+
+.description time {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--color-text-secondary);
+  font-size: var(--font-caption);
+}
+
+.chevron {
+  align-self: center;
+  color: var(--color-text-muted);
+}
+
+.card:hover .chevron {
+  color: var(--color-accent);
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--space-4);
+  row-gap: var(--space-3);
+  align-items: baseline;
+  margin: var(--space-4) 0 0;
+  padding-top: var(--space-4);
+  border-top: var(--border-width) solid var(--color-border);
+}
+

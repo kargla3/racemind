@@ -1,0 +1,16 @@
+.setup {
+  min-width: 0;
+}
+
+.setup h1 {
+  margin: 0;
+  font-size: var(--font-title-mobile);
+}
+
+.setup p {
+  color: var(--color-text-secondary);
+}
+
+.setup form + button {
+  margin-top: var(--space-4);
+}

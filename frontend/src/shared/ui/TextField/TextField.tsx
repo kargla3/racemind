@@ -1,17 +1,36 @@
-import { forwardRef } from 'react';
-import type { InputHTMLAttributes } from 'react';
+import { forwardRef, useId } from 'react';
+import type { InputHTMLAttributes, ReactNode } from 'react';
 import styles from './TextField.module.css';
 
-type TextFieldProps = InputHTMLAttributes<HTMLInputElement> & { label: string; error?: string };
+type TextFieldProps = InputHTMLAttributes<HTMLInputElement> & {
+  label: string;
+  error?: string;
+  afterInput?: (inputId: string) => ReactNode;
+};
 
 export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function TextField(
-  { label, error, id, ...props },
+  { label, error, id, afterInput, 'aria-describedby': description, ...props },
   ref,
 ) {
-  const inputId = id || props.name;
-  return <label className={styles.field} htmlFor={inputId}>
-    <span>{label}</span>
-    <input ref={ref} id={inputId} aria-invalid={Boolean(error)} {...props} />
-    {error && <small className={styles.error}>{error}</small>}
-  </label>;
+  const generatedId = useId();
+  const inputId = id || generatedId;
+  const errorId = `${inputId}-error`;
+  const describedBy = error ? [description, errorId].filter(Boolean).join(' ') : description;
+
+  return (
+    <div className={styles.field}>
+      <label htmlFor={inputId}>{label}</label>
+      <div className={styles.control}>
+        <input
+          {...props}
+          ref={ref}
+          id={inputId}
+          aria-invalid={Boolean(error)}
+          aria-describedby={describedBy}
+        />
+        {afterInput?.(inputId)}
+      </div>
+      {error && <small id={errorId} className={styles.error}>{error}</small>}
+    </div>
+  );
 });

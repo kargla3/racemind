@@ -32,7 +32,8 @@ public sealed class ActivitiesController : ControllerBase
         int limit = 20,
         string? cursor = null,
         string? sportTypeKey = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool runningOnly = false)
     {
         if (limit is < 1 or > 100)
         {
@@ -53,7 +54,7 @@ public sealed class ActivitiesController : ControllerBase
 
         ActivityPage page = await _activityRepository.GetPageAsync(
             _currentUser.UserId.ToString("D"),
-            new ActivityListRequest(from, toExclusive, limit, cursor, sportTypeKey),
+            new ActivityListRequest(from, toExclusive, limit, cursor, sportTypeKey, runningOnly),
             cancellationToken);
         return Ok(page);
     }

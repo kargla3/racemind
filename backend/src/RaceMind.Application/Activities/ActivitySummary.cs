@@ -8,4 +8,5 @@ public sealed record ActivitySummary(
     double? DistanceMeters,
     double? TimerDurationSeconds,
     double? AverageHeartRateBpm,
-    string? SportTypeKey);
+    string? SportTypeKey,
+    double? ElapsedDurationSeconds = null);

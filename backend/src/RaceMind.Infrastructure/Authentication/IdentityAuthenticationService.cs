@@ -59,10 +59,11 @@ public sealed class IdentityAuthenticationService : ApplicationAuthenticationSer
     public async Task<AuthenticationOperationResult> LoginAsync(
         string email,
         string password,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? signInScheme = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        _signInManager.AuthenticationScheme = IdentityConstants.BearerScheme;
+        _signInManager.AuthenticationScheme = signInScheme ?? IdentityConstants.BearerScheme;
         SignInResult result = await _signInManager.PasswordSignInAsync(
             email,
             password,
@@ -80,7 +81,8 @@ public sealed class IdentityAuthenticationService : ApplicationAuthenticationSer
 
     public async Task<AuthenticationOperationResult> RefreshAsync(
         string refreshToken,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? signInScheme = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
         AuthenticationTicket? refreshTicket;
@@ -106,7 +108,7 @@ public sealed class IdentityAuthenticationService : ApplicationAuthenticationSer
 
         ClaimsPrincipal principal = await _signInManager.CreateUserPrincipalAsync(user);
         await _signInManager.Context.SignInAsync(
-            IdentityConstants.BearerScheme,
+            signInScheme ?? IdentityConstants.BearerScheme,
             principal,
             new AuthenticationProperties());
         return AuthenticationOperationResult.Success;

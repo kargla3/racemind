@@ -1,6 +1,6 @@
 # RaceMind frontend
 
-Frontend React + TypeScript znajduje się obok `backend/`. Sesja Bearer Identity jest przechowywana wyłącznie w pamięci przeglądarki. Po odświeżeniu strony trzeba zalogować się ponownie; tokeny nie trafiają do `localStorage`, `sessionStorage` ani URL.
+Frontend React + TypeScript znajduje się obok `backend/`. Token dostępu Bearer Identity pozostaje w pamięci. Backend przechowuje token odświeżający w sesyjnym ciasteczku `HttpOnly`, dzięki czemu aplikacja odtwarza sesję po przeładowaniu strony. W produkcji udostępnij frontend i `/api` pod tym samym originem HTTPS.
 
 ## Uruchomienie
 

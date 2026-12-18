@@ -1,14 +1,88 @@
 :root {
   color-scheme: light;
-  --color-bg: #f5f5f7; --color-surface: #fff; --color-surface-muted: #ececf0;
-  --color-text: #1d1d1f; --color-text-secondary: #5f6368; --color-border: #d1d1d6;
-  --color-control-border: #76767b; --color-accent: #0066cc; --color-accent-hover: #0055aa;
-  --color-on-accent: #fff; --color-danger: #b42318; --color-success: #176b3a; --color-focus: #0066cc;
+
+  /* Powierzchnie i tekst */
+  --color-bg: #f3f6fa;
+  --color-surface: #ffffff;
+  --color-surface-muted: #e9eef5;
+  --color-text: #14213a;
+  --color-text-secondary: #526179;
+  --color-text-muted: #5e6c82;
+  --color-border: #dce3ed;
+  --color-control-border: #77859a;
+
+  /* Marka i interakcja */
+  --color-accent: #2456df;
+  --color-accent-hover: #1944ba;
+  --color-accent-active: #153aa1;
+  --color-accent-soft: #e9efff;
+  --color-on-accent: #ffffff;
+  --color-focus: #2456df;
+
+  /* Jeden blok wyróżniony i jego zawartość */
+  --color-feature: #14284c;
+  --color-on-feature: #ffffff;
+  --color-on-feature-muted: #c3d2ee;
+  --color-feature-chart: #9ebcff;
+
+  /* Statusy i dane */
+  --color-success: #166534;
+  --color-success-soft: #e8f5ec;
+  --color-warning: #92400e;
+  --color-warning-soft: #fff3da;
+  --color-danger: #b42318;
+  --color-danger-soft: #fcebea;
+  --color-heart-rate: #b42348;
+  --color-chart-distance: #2456df;
+  --color-chart-pace: #087c78;
+  --color-chart-heart-rate: #b42348;
+  --color-chart-grid: #dce3ed;
+
+  /* Typografia */
   --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-body: 1rem; --font-caption: .875rem; --font-title: 2rem; --line-height-body: 1.5;
-  --font-weight-regular: 400; --font-weight-medium: 500; --font-weight-semibold: 600;
-  --space-2: .5rem; --space-3: .75rem; --space-4: 1rem; --space-6: 1.5rem; --space-8: 2rem;
-  --radius-control: .75rem; --radius-card: 1.25rem; --control-min-height: 2.75rem;
-  --focus-width: 3px; --focus-offset: 3px; --auth-content-max-width: 26rem; --content-max-width: 75rem;
-  --shadow-card: 0 2px 12px rgb(0 0 0 / 4%); --motion-fast: 150ms;
+  --font-body: 1rem;
+  --font-caption: 0.875rem;
+  --font-label: 0.8125rem;
+  --font-title: 2rem;
+  --font-title-mobile: 1.75rem;
+  --font-section-title: 1.25rem;
+  --font-card-title: 1.0625rem;
+  --font-metric: 1.25rem;
+  --font-metric-feature: 1.75rem;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --line-height-body: 1.5;
+  --line-height-title: 1.2;
+
+  /* Rytm odstępów: wielokrotności 4 px */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --radius-control: 0.625rem;
+  --radius-card: 1rem;
+  --radius-pill: 999px;
+  --border-width: 1px;
+  --control-min-height: 2.75rem;
+  --focus-width: 3px;
+  --focus-offset: 3px;
+  --auth-content-max-width: 26rem;
+  --content-max-width: 75rem;
+  --header-height: 4.5rem;
+  --mobile-header-height: 3.5rem;
+  --mobile-nav-height: 4rem;
+  --shadow-card: 0 2px 6px rgb(20 33 58 / 4%);
+  --shadow-hover: 0 4px 14px rgb(20 33 58 / 9%);
+  --widget-icon-size: 2.5rem;
+  --field-min-height: 3rem;
+  --font-wordmark: 1.375rem;
+  --font-weight-wordmark: 800;
+  --motion-fast: 150ms;
 }

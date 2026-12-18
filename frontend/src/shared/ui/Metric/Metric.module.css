@@ -1,0 +1,38 @@
+.metric {
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.metric dt {
+  color: var(--metric-secondary, var(--color-text-secondary));
+  font-size: var(--font-label);
+}
+
+.metric dd {
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-metric);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-title);
+  overflow-wrap: anywhere;
+}
+
+.metric .prominent {
+  font-size: var(--font-metric-feature);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.15;
+}
+
+.metric .accent {
+  color: var(--color-heart-rate);
+}
+
+.unit, .detail {
+  color: var(--metric-secondary, var(--color-text-secondary));
+  font-size: var(--font-label);
+  font-weight: var(--font-weight-medium);
+}
+
+.detail {
+  display: block;
+  margin-top: var(--space-1);
+}

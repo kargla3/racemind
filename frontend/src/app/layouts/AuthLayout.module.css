@@ -1,2 +1,17 @@
-.page { min-height: 100vh; display: grid; align-content: center; justify-items: center; padding: var(--space-6); box-sizing: border-box; }
-.brand { margin-bottom: var(--space-6); color: var(--color-accent); font-size: 1.25rem; font-weight: var(--font-weight-semibold); letter-spacing: -.02em; }
+.page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  padding-top: max(var(--space-6), env(safe-area-inset-top, 0px));
+  padding-right: max(var(--space-4), env(safe-area-inset-right, 0px));
+  padding-bottom: max(var(--space-6), env(safe-area-inset-bottom, 0px));
+  padding-left: max(var(--space-4), env(safe-area-inset-left, 0px));
+}
+
+.body {
+  display: grid;
+  gap: var(--space-5);
+  width: min(100%, var(--auth-content-max-width));
+}

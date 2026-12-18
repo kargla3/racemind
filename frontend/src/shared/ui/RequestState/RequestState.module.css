@@ -1,0 +1,33 @@
+.loading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  color: var(--metric-secondary, var(--color-text-secondary));
+}
+
+.spinner {
+  flex: none;
+  width: var(--space-4);
+  aspect-ratio: 1;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 850ms linear infinite;
+}
+
+.error {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+}
+
+@keyframes spin {
+  to { transform: rotate(1turn); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}

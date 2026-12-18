@@ -1,24 +1,31 @@
 import { forwardRef, useState } from 'react';
-import type { InputHTMLAttributes } from 'react';
+import type { ComponentPropsWithoutRef } from 'react';
 import { Button } from '../Button/Button';
+import { TextField } from '../TextField/TextField';
 import styles from './PasswordField.module.css';
 
-type PasswordFieldProps = InputHTMLAttributes<HTMLInputElement> & { label: string; error?: string };
+type Props = Omit<ComponentPropsWithoutRef<typeof TextField>, 'afterInput' | 'type'>;
 
-export const PasswordField = forwardRef<HTMLInputElement, PasswordFieldProps>(function PasswordField(
-  { label, error, id, ...props },
-  ref,
-) {
-  const [visible, setVisible] = useState(false);
-  const inputId = id || props.name;
-  return <label className={styles.field} htmlFor={inputId}>
-    <span>{label}</span>
-    <span className={styles.control}>
-      <input ref={ref} id={inputId} type={visible ? 'text' : 'password'} aria-invalid={Boolean(error)} {...props} />
-      <Button type="button" variant="ghost" className={styles.toggle} onClick={() => setVisible((value) => !value)}>
-        {visible ? 'Ukryj' : 'Pokaż'}
-      </Button>
-    </span>
-    {error && <small className={styles.error}>{error}</small>}
-  </label>;
-});
+export const PasswordField = forwardRef<HTMLInputElement, Props>(
+  function PasswordField(props, ref) {
+    const [visible, setVisible] = useState(false);
+
+    return (
+      <TextField
+        {...props}
+        ref={ref}
+        type={visible ? 'text' : 'password'}
+        afterInput={(inputId) => (
+          <Button
+            variant="ghost"
+            className={styles.toggle}
+            aria-controls={inputId}
+            onClick={() => setVisible((value) => !value)}
+          >
+            {visible ? 'Ukryj' : 'Pokaż'}
+          </Button>
+        )}
+      />
+    );
+  },
+);

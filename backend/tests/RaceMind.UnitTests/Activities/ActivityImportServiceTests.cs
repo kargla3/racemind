@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json;
 using RaceMind.Application.Abstractions.Activities;
 using RaceMind.Application.Abstractions.Garmin;
 using RaceMind.Application.Activities;
@@ -53,6 +54,27 @@ public sealed class ActivityImportServiceTests
         Assert.Equal(1, repository.SaveCount);
     }
 
+    [Fact]
+    public async Task ImportHistoryAsync_FetchesEveryPageWithoutDateFilters()
+    {
+        var repository = new FakeActivityRepository();
+        var garminClient = new FakeGarminClient();
+        garminClient.Pages.Enqueue(JsonSerializer.Serialize(
+            Enumerable.Range(1, 20).Select(id => new { activityId = id })));
+        garminClient.Pages.Enqueue("[{\"activityId\":21}]");
+        var service = new ActivityImportService(garminClient, repository, TimeProvider.System);
+
+        ActivityImportResult result = await service.ImportHistoryAsync("user-1", CancellationToken.None);
+
+        Assert.Equal(21, result.Created);
+        Assert.Equal([0, 20], garminClient.Requests.Select(request => request.Start));
+        Assert.All(garminClient.Requests, request =>
+        {
+            Assert.Null(request.StartDate);
+            Assert.Null(request.EndDate);
+        });
+    }
+
     private sealed class FakeActivityRepository : IActivityRepository
     {
         private readonly Dictionary<string, Activity> _activities = new();
@@ -101,14 +123,18 @@ public sealed class ActivityImportServiceTests
 
     private sealed class FakeGarminClient : IGarminClient
     {
+        public Queue<string> Pages { get; } = new();
+        public List<GarminActivitySearchRequest> Requests { get; } = new();
+
         public Task<GarminSourceDocument> SearchActivitiesAsync(
             string userId,
             GarminActivitySearchRequest request,
             CancellationToken cancellationToken)
         {
+            Requests.Add(request);
             return Task.FromResult(new GarminSourceDocument(
                 "listItem",
-                Encoding.UTF8.GetBytes(
+                Encoding.UTF8.GetBytes(Pages.Count > 0 ? Pages.Dequeue() :
                     "[{\"activityId\":123,\"activityName\":\"Morning run\",\"distance\":1000," +
                     "\"activityType\":{\"typeId\":\"1\",\"typeKey\":\"running\"}}]"),
                 "application/json"));

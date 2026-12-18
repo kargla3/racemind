@@ -27,7 +27,15 @@ Nie używaj `EnsureCreated` i nie kasuj woluminu PostgreSQL. W produkcji migracj
 
 RaceMind udostępnia dokładnie pięć endpointów uwierzytelniania: `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/refresh`, `POST /api/auth/logout` i `GET /api/auth/me`. Są obsługiwane przez cienki kontroler oraz adapter Identity; `MapIdentityApi` nie jest używane, więc endpointy 2FA, resetu hasła, potwierdzania e-maila i zarządzania kontem nie istnieją.
 
+Żądania przeglądarkowe z nagłówkiem `X-RaceMind-Session: browser` otrzymują token dostępu w JSON i token odświeżający w sesyjnym ciasteczku `HttpOnly`. W tym trybie `POST /api/auth/refresh` korzysta z ciasteczka, a frontend wysyła pusty obiekt JSON. Klienci bez nagłówka otrzymują dotychczasową odpowiedź Bearer Identity i przekazują `refreshToken` w JSON.
+
 Swagger działa w środowisku Development pod `/swagger`.
+
+## Automatyczna synchronizacja Garmin
+
+Pierwszy zapis klucza Garmin uruchamia w tle import całej dostępnej historii. Stan oczekującego importu jest zapisany w bazie, dzięki czemu po błędzie lub restarcie API można go ponowić bez dublowania już zapisanych treningów. Migracja jednorazowo uruchamia import historii również dla kont z istniejącym kluczem.
+
+Po zakończeniu pełnego importu zadanie cykliczne sprawdza ostatnich siedem dni kalendarzowych według UTC i uwzględnia treningi z wyprzedzających stref czasowych. Kolejny cykl zaczyna się po 10 minutach od zakończenia poprzedniego. Dodatkowy zakres można pobrać przez `POST /api/garmin/import`.
 
 ## Predykcja
 

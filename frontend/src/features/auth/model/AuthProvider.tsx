@@ -1,71 +1,167 @@
-import { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { PropsWithChildren } from 'react';
+import { ApiError } from '../../../shared/api/ApiError';
 import { createHttpClient } from '../../../shared/api/httpClient';
+import { Alert, Button, Card } from '../../../shared/ui';
 import { createAuthApi } from '../api/auth.api';
-import type { AuthTokenResponse, AuthUser } from '../api/auth.contracts';
-import { sessionManager } from './sessionManager';
+import type { AuthUser } from '../api/auth.contracts';
 import type { AuthContextValue } from './auth.types';
+import { sessionManager } from './sessionManager';
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: PropsWithChildren) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [status, setStatus] = useState<AuthContextValue['status']>('anonymous');
+  const [restoreStatus, setRestoreStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [restoreAttempt, setRestoreAttempt] = useState(0);
+  const [logoutError, setLogoutError] = useState(false);
   const unauthenticatedHttp = useMemo(() => createHttpClient(() => null, async () => false), []);
   const unauthenticatedApi = useMemo(() => createAuthApi(unauthenticatedHttp), [unauthenticatedHttp]);
-  const refresh = useCallback(async () => {
-    const current = sessionManager.getTokens();
-    if (!current) return false;
+
+  const clearSession = useCallback(() => {
+    sessionManager.clear();
+    setUser(null);
+    setStatus('anonymous');
+  }, []);
+
+  const refresh = useCallback(() => {
     const pending = sessionManager.getRefreshPromise();
     if (pending) return pending;
+
+    const generation = sessionManager.getGeneration();
     const promise = (async () => {
       try {
-        const response = await unauthenticatedApi.refresh(current.refreshToken);
-        sessionManager.set(response as AuthTokenResponse);
+        const response = await unauthenticatedApi.refresh();
+        if (!sessionManager.isCurrent(generation)) return false;
+        const current = sessionManager.getTokens();
+        if (current && current.userId !== response.userId) {
+          clearSession();
+          setRestoreStatus('loading');
+          setRestoreAttempt((attempt) => attempt + 1);
+          return false;
+        }
+        sessionManager.set(response);
         return true;
-      } catch {
-        sessionManager.clear();
-        setUser(null);
-        setStatus('anonymous');
-        return false;
+      } catch (error) {
+        if (!sessionManager.isCurrent(generation)) return false;
+        if (error instanceof ApiError && error.status === 401) {
+          clearSession();
+          return false;
+        }
+        throw error;
       } finally {
-        sessionManager.setRefreshPromise(null);
+        if (sessionManager.isCurrent(generation)) sessionManager.setRefreshPromise(null);
       }
     })();
     sessionManager.setRefreshPromise(promise);
     return promise;
-  }, [unauthenticatedApi]);
+  }, [clearSession, unauthenticatedApi]);
+
   const http = useMemo(() => createHttpClient(sessionManager.getTokens, refresh), [refresh]);
   const api = useMemo(() => createAuthApi(http), [http]);
 
+  useEffect(() => {
+    let active = true;
+    async function restore() {
+      try {
+        if (await refresh() && active) {
+          const nextUser = await api.me();
+          if (!active) return;
+          setUser(nextUser);
+          setStatus('authenticated');
+        }
+        if (active) setRestoreStatus('ready');
+      } catch (error) {
+        if (!active) return;
+        if (error instanceof ApiError && error.status === 401) {
+          clearSession();
+          setRestoreStatus('ready');
+        } else {
+          setRestoreStatus('error');
+        }
+      }
+    }
+
+    void restore();
+    return () => {
+      active = false;
+    };
+  }, [api, clearSession, refresh, restoreAttempt]);
+
   const login = useCallback(async (email: string, password: string) => {
-    const loginGeneration = sessionManager.begin();
+    const generation = sessionManager.begin();
     setStatus('loading');
-    const response = await api.login({ email, password });
-    if (!sessionManager.isCurrent(loginGeneration)) return;
-    sessionManager.set(response);
-    const nextUser = await api.me();
-    if (!sessionManager.isCurrent(loginGeneration)) return;
-    setUser(nextUser);
-    setStatus('authenticated');
-  }, [api]);
+    try {
+      const response = await unauthenticatedApi.login({ email, password });
+      if (!sessionManager.isCurrent(generation)) return;
+      sessionManager.set(response);
+      const nextUser = await api.me();
+      if (!sessionManager.isCurrent(generation)) return;
+      setUser(nextUser);
+      setStatus('authenticated');
+    } catch (error) {
+      if (sessionManager.isCurrent(generation)) clearSession();
+      throw error;
+    }
+  }, [api, clearSession, unauthenticatedApi]);
 
   const register = useCallback(async (email: string, password: string) => {
-    await api.register({ email, password });
-  }, [api]);
+    await unauthenticatedApi.register({ email, password });
+  }, [unauthenticatedApi]);
 
   const logout = useCallback(async () => {
+    setLogoutError(false);
     try {
-      if (sessionManager.getTokens()) await api.logout();
-    } finally {
-      sessionManager.clear();
-      setUser(null);
-      setStatus('anonymous');
+      await api.logout();
+      clearSession();
+    } catch {
+      if (sessionManager.getTokens()) setLogoutError(true);
     }
-  }, [api]);
+  }, [api, clearSession]);
 
-  const value = useMemo(() => ({ status, user, login, register, logout }), [status, user, login, register, logout]);
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  const value = useMemo(
+    () => ({ status, user, http, login, register, logout }),
+    [status, user, http, login, register, logout],
+  );
+
+  if (restoreStatus !== 'ready') {
+    return (
+      <main className="layout-container">
+        {restoreStatus === 'loading' ? (
+          <p role="status">Przywracanie sesji…</p>
+        ) : (
+          <Card>
+            <Alert>Nie udało się przywrócić sesji. Sprawdź połączenie z serwerem.</Alert>
+            <Button
+              onClick={() => {
+                setRestoreStatus('loading');
+                setRestoreAttempt((attempt) => attempt + 1);
+              }}
+            >
+              Spróbuj ponownie
+            </Button>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                clearSession();
+                setRestoreStatus('ready');
+              }}
+            >
+              Przejdź do logowania
+            </Button>
+          </Card>
+        )}
+      </main>
+    );
+  }
+
+  return (
+    <AuthContext.Provider value={value}>
+      {logoutError && <Alert>Nie udało się wylogować. Spróbuj ponownie.</Alert>}
+      {children}
+    </AuthContext.Provider>
+  );
 }
 
 export function useAuth(): AuthContextValue {

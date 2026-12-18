@@ -9,11 +9,14 @@ public sealed class PostgreSqlGarminCredentialStore : IGarminCredentialStore
 {
     private readonly ApplicationDbContext _dbContext;
     private readonly TimeProvider _timeProvider;
+    private readonly PostgreSqlGarminAccountLock _accountLock;
 
-    public PostgreSqlGarminCredentialStore(ApplicationDbContext dbContext, TimeProvider timeProvider)
+    public PostgreSqlGarminCredentialStore(
+        ApplicationDbContext dbContext, TimeProvider timeProvider, PostgreSqlGarminAccountLock accountLock)
     {
         _dbContext = dbContext;
         _timeProvider = timeProvider;
+        _accountLock = accountLock;
     }
 
     public async Task<GarminStoredCredential?> GetAsync(string userId, CancellationToken cancellationToken)
@@ -34,17 +37,33 @@ public sealed class PostgreSqlGarminCredentialStore : IGarminCredentialStore
                 credential.UpdatedAt);
     }
 
-    public async Task SaveAsync(
+    public Task SaveAsync(
         string userId,
         string encryptedApiKey,
         string credentialVersion,
         CancellationToken cancellationToken)
     {
         Guid parsedUserId = ParseUserId(userId);
+        return _accountLock.RunAsync(parsedUserId, async () =>
+        {
+            await SaveCoreAsync(parsedUserId, encryptedApiKey, credentialVersion, cancellationToken);
+            return true;
+        }, cancellationToken);
+    }
+
+    private async Task SaveCoreAsync(
+        Guid parsedUserId,
+        string encryptedApiKey,
+        string credentialVersion,
+        CancellationToken cancellationToken)
+    {
         GarminCredentialEntity? credential = await _dbContext.GarminCredentials
             .SingleOrDefaultAsync(value => value.UserId == parsedUserId, cancellationToken);
         if (credential is null)
         {
+            ApplicationUser user = await _dbContext.Users
+                .SingleAsync(value => value.Id == parsedUserId, cancellationToken);
+            user.GarminInitialImportPending ??= true;
             _dbContext.GarminCredentials.Add(new GarminCredentialEntity
             {
                 UserId = parsedUserId,
@@ -63,12 +82,12 @@ public sealed class PostgreSqlGarminCredentialStore : IGarminCredentialStore
         await _dbContext.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task DeleteAsync(string userId, CancellationToken cancellationToken)
+    public Task DeleteAsync(string userId, CancellationToken cancellationToken)
     {
         Guid parsedUserId = ParseUserId(userId);
-        await _dbContext.GarminCredentials
+        return _accountLock.RunAsync(parsedUserId, () => _dbContext.GarminCredentials
             .Where(value => value.UserId == parsedUserId)
-            .ExecuteDeleteAsync(cancellationToken);
+            .ExecuteDeleteAsync(cancellationToken), cancellationToken);
     }
 
     private static Guid ParseUserId(string userId)

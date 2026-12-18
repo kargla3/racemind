@@ -1,12 +1,14 @@
 using System.Globalization;
 using System.Security.Authentication;
 using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using RaceMind.Api.Authentication;
+using RaceMind.Api.Garmin;
 using RaceMind.Application.Abstractions.Activities;
 using RaceMind.Application.Abstractions.Authentication;
 using RaceMind.Application.Abstractions.Garmin;
@@ -51,6 +53,9 @@ internal static class AuthenticationConfiguration
                 options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
             })
             .AddEntityFrameworkStores<ApplicationDbContext>();
+        builder.Services.AddAuthentication()
+            .AddScheme<AuthenticationSchemeOptions, BrowserTokenHandler>(
+                BrowserTokenHandler.SchemeName, _ => { });
         builder.Services.AddSingleton<ISecretProtector, DataProtectionSecretProtector>();
         builder.Services.AddHttpClient("GarminPersonal", client =>
         {
@@ -69,7 +74,13 @@ internal static class AuthenticationConfiguration
         builder.Services.AddScoped<IGarminCredentialStore, PostgreSqlGarminCredentialStore>();
         builder.Services.AddScoped<IActivityRepository, PostgreSqlActivityRepository>();
         builder.Services.AddScoped<IGarminConnectionService, GarminConnectionService>();
-        builder.Services.AddScoped<IActivityImportService, ActivityImportService>();
+        builder.Services.AddScoped<ActivityImportService>();
+        builder.Services.AddScoped<PostgreSqlGarminAccountLock>();
+        builder.Services.AddScoped<PostgreSqlActivityImportService>();
+        builder.Services.AddScoped<IActivityImportService>(services =>
+            services.GetRequiredService<PostgreSqlActivityImportService>());
+        builder.Services.AddSingleton<GarminSynchronizationWakeup>();
+        builder.Services.AddHostedService<GarminSynchronizationService>();
         builder.Services.AddScoped<IActivityDetailsService, ActivityDetailsService>();
         builder.Services.AddScoped<IStatisticsService, StatisticsService>();
         PredictionOptions predictionOptions = new();
@@ -80,7 +91,9 @@ internal static class AuthenticationConfiguration
         builder.Services.AddScoped<IRacePredictionService, RacePredictionService>();
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddScoped<ICurrentUser, CurrentUser>();
-        builder.Services.AddScoped<IAuthenticationService, IdentityAuthenticationService>();
+        builder.Services.AddScoped<
+            RaceMind.Application.Abstractions.Authentication.IAuthenticationService,
+            IdentityAuthenticationService>();
         builder.Services.Configure<BearerTokenOptions>(IdentityConstants.BearerScheme, options =>
             {
                 options.BearerTokenExpiration = TimeSpan.FromMinutes(15);

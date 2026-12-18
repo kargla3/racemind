@@ -1,9 +1,20 @@
-import type { PropsWithChildren } from 'react';
-import { useAuth } from '../../features/auth/model/useAuth';
-import { Button } from '../../shared/ui';
+import { Outlet } from 'react-router-dom';
+import { appConfig } from '../../config/app.config';
+import { AppNavigation } from '../navigation/AppNavigation';
 import styles from './AppLayout.module.css';
 
-export function AppLayout({ children }: PropsWithChildren) {
-  const { user, logout } = useAuth();
-  return <div className={styles.shell}><header className={styles.header}><span>RaceMind</span><Button variant="ghost" onClick={() => void logout()}>Wyloguj</Button></header><main className={styles.content}>{children}<p className={styles.user}>{user?.email}</p></main></div>;
+export function AppLayout() {
+  return (
+    <div className={styles.shell}>
+      <header className={styles.header}>
+        <div className={`layout-container ${styles.bar}`}>
+          <span className="wordmark">{appConfig.productName}</span>
+          <AppNavigation />
+        </div>
+      </header>
+      <main className={`layout-container ${styles.content}`}>
+        <Outlet />
+      </main>
+    </div>
+  );
 }

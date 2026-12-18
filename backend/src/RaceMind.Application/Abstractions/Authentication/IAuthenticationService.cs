@@ -10,11 +10,13 @@ public interface IAuthenticationService
     Task<AuthenticationOperationResult> LoginAsync(
         string email,
         string password,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        string? signInScheme = null);
 
     Task<AuthenticationOperationResult> RefreshAsync(
         string refreshToken,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        string? signInScheme = null);
 
     Task<AuthenticationOperationResult> LogoutAsync(
         Guid userId,
