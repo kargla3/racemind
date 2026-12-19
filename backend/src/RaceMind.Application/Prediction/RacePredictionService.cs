@@ -1,3 +1,4 @@
+using System.Globalization;
 using RaceMind.Application.Abstractions.Prediction;
 
 namespace RaceMind.Application.Prediction;
@@ -168,6 +169,93 @@ public sealed class RacePredictionService : IRacePredictionService
             results);
     }
 
+    public async Task<PredictionHistoryResponse> GetHistoryAsync(
+        string userId,
+        int historyDays,
+        int windowDays,
+        IReadOnlyList<double>? targetDistancesMeters,
+        CancellationToken cancellationToken)
+    {
+        if (historyDays is < 1 or > 730)
+        {
+            throw new ArgumentOutOfRangeException(nameof(historyDays));
+        }
+
+        if (windowDays is < 1 or > 365)
+        {
+            throw new ArgumentOutOfRangeException(nameof(windowDays));
+        }
+
+        DateTimeOffset calculatedAt = _timeProvider.GetUtcNow();
+        DateTimeOffset fromUtc = calculatedAt.AddDays(-historyDays);
+        IReadOnlyList<double> targets = ValidateTargets(targetDistancesMeters, _options.MaximumTargets);
+        IReadOnlyList<PredictionActivityProjection> activities = await _activityReader.GetWindowAsync(
+            userId,
+            fromUtc.AddDays(-windowDays),
+            calculatedAt.AddTicks(1),
+            cancellationToken);
+
+        List<PredictionActivityProjection> weeklyReferences = activities
+            .Where(activity => IsRunning(activity.SportTypeKey))
+            .Where(activity => activity.EndedAtUtc is DateTimeOffset endedAt
+                && endedAt >= fromUtc
+                && endedAt <= calculatedAt)
+            .GroupBy(activity => activity.EndedAtUtc is DateTimeOffset endedAt
+                ? GetIsoWeekKey(endedAt)
+                : string.Empty)
+            .Select(group => group
+                .OrderByDescending(activity => activity.EndedAtUtc)
+                .ThenByDescending(activity => activity.ActivityKey, StringComparer.Ordinal)
+                .First())
+            .OrderBy(activity => activity.EndedAtUtc)
+            .ThenBy(activity => activity.ActivityKey, StringComparer.Ordinal)
+            .ToList();
+
+        List<PredictionHistoryPoint> points = new();
+        foreach (PredictionActivityProjection reference in weeklyReferences)
+        {
+            if (reference.EndedAtUtc is not DateTimeOffset asOfUtc)
+            {
+                continue;
+            }
+            IReadOnlyList<PredictionActivityProjection> windowActivities = activities
+                .Where(activity => activity.StartedAtUtc >= asOfUtc.AddDays(-windowDays)
+                    && activity.StartedAtUtc <= asOfUtc)
+                .ToArray();
+            Dictionary<string, int> rejections = new(StringComparer.Ordinal);
+            List<PredictionActivityProjection> references = SelectReferences(
+                windowActivities,
+                asOfUtc,
+                rejections);
+
+            foreach (double target in targets)
+            {
+                PredictionTargetResult result = references.Count == 0
+                    ? CreateInsufficientResult(target)
+                    : _aggregator.Aggregate(target, references, asOfUtc);
+                points.Add(new PredictionHistoryPoint(
+                    asOfUtc,
+                    reference.ActivityKey,
+                    target,
+                    result.Status,
+                    result.PredictedDurationSeconds,
+                    result.PredictedTimeFormatted,
+                    result.PredictedPaceSecondsPerKilometer,
+                    result.ReferenceCount,
+                    result.Warnings));
+            }
+        }
+
+        return new PredictionHistoryResponse(
+            "history",
+            points.Any(point => point.Status == "computed") ? "computed" : "insufficientData",
+            historyDays,
+            windowDays,
+            fromUtc,
+            calculatedAt,
+            points);
+    }
+
     private PredictionResponse CreateInsufficientOverviewResponse(
         DateTimeOffset calculatedAt,
         int windowDays,
@@ -306,6 +394,12 @@ public sealed class RacePredictionService : IRacePredictionService
         => !string.IsNullOrWhiteSpace(sportTypeKey)
             && (sportTypeKey.Contains("run", StringComparison.OrdinalIgnoreCase)
                 || sportTypeKey.Contains("running", StringComparison.OrdinalIgnoreCase));
+
+    private static string GetIsoWeekKey(DateTimeOffset value)
+    {
+        DateTime utcDate = value.UtcDateTime.Date;
+        return $"{ISOWeek.GetYear(utcDate):0000}-{ISOWeek.GetWeekOfYear(utcDate):00}";
+    }
 
     private static IReadOnlyList<double> ValidateTargets(IReadOnlyList<double>? targets, int maximumTargets)
     {

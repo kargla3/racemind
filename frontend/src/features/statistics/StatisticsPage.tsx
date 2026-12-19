@@ -4,6 +4,7 @@ import { formatDistance, formatDuration, formatInteger, formatShortUtcDate } fro
 import { Card, Metric, RequestState } from '../../shared/ui';
 import { useAuth } from '../auth/model/useAuth';
 import { PredictionSection } from '../predictions/PredictionSection';
+import { PredictionHistorySection } from '../predictions/PredictionHistorySection';
 import styles from './StatisticsPage.module.css';
 
 type Week = {
@@ -115,6 +116,7 @@ export function StatisticsPage() {
         {result.status === 'error' && <RequestState message="Nie udało się wczytać statystyk." retry={retry} />}
         {result.status === 'ready' && <WeeklySummary data={result.data} />}
         <PredictionSection />
+        <PredictionHistorySection />
       </div>
     </section>
   );

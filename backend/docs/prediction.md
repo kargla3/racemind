@@ -52,6 +52,12 @@ Każdy wynik zawiera czas i tempo oraz sources z identyfikatorem aktywności, je
 
 Model jest jawną heurystyką pierwszej wersji. Nie podaje procentowej pewności ani przedziału ufności i nie oznacza spokojnego treningu jako maksymalnego wyniku zawodów.
 
+## Historia predykcji
+
+`GET /api/predictions/history?historyDays=180&windowDays=90` zwraca chronologiczne punkty historii dla dystansów 5 km, 10 km, półmaratonu i maratonu. Dla każdego tygodnia wybierany jest najnowszy zakończony bieg, a predykcja jest liczona na moment zakończenia tego biegu, bez używania późniejszych aktywności. `historyDays` określa zakres punktów, a `windowDays` niezależne okno treningowe używane do każdej oceny.
+
+Historia jest obliczana jednym zbiorczym odczytem aktywności i nie zapisuje snapshotów w nowej tabeli. Tygodnie bez zakończonego biegu nie tworzą sztucznych punktów. Punkt z niewystarczającą historią ma status `insufficientData` i wartości czasu oraz tempa ustawione na `null`.
+
 ## Architektura
 
 Kontroler pozostaje cienki. Application zawiera strategię Riegla, kwalifikację, wybór i agregację. Infrastructure odczytuje aktywności w zakresie zalogowanego użytkownika przez EF Core. Endpointy nie synchronizują Garmina, nie zmieniają aktywności i nie wymagają tabel preferencji predykcji.

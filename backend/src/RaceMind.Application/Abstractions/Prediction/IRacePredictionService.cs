@@ -15,5 +15,12 @@ public interface IRacePredictionService
         IReadOnlyList<double>? targetDistancesMeters,
         CancellationToken cancellationToken);
 
+    Task<PredictionHistoryResponse> GetHistoryAsync(
+        string userId,
+        int historyDays,
+        int windowDays,
+        IReadOnlyList<double>? targetDistancesMeters,
+        CancellationToken cancellationToken);
+
 }
 

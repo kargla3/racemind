@@ -68,4 +68,24 @@ public sealed record PredictionResponse(
     double? SourceDistanceMeters = null,
     double? SourceElapsedDurationSeconds = null);
 
+public sealed record PredictionHistoryPoint(
+    DateTimeOffset AsOfUtc,
+    string AsOfActivityId,
+    double TargetDistanceMeters,
+    string Status,
+    double? PredictedDurationSeconds,
+    string? PredictedTimeFormatted,
+    double? PredictedPaceSecondsPerKilometer,
+    int ReferenceCount,
+    IReadOnlyList<PredictionWarning> Warnings);
+
+public sealed record PredictionHistoryResponse(
+    string Mode,
+    string Status,
+    int HistoryDays,
+    int WindowDays,
+    DateTimeOffset FromUtc,
+    DateTimeOffset ToUtc,
+    IReadOnlyList<PredictionHistoryPoint> Points);
+
 

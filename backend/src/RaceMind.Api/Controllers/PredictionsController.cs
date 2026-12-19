@@ -111,5 +111,38 @@ public sealed class PredictionsController : ControllerBase
         }
     }
 
+    [HttpGet("history")]
+    [ProducesResponseType<PredictionHistoryResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<PredictionHistoryResponse>> GetHistoryAsync(
+        int historyDays = 180,
+        int windowDays = 90,
+        [FromQuery] double[]? targetDistancesMeters = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            IReadOnlyList<double>? requestedTargets = targetDistancesMeters is { Length: > 0 }
+                ? targetDistancesMeters
+                : null;
+            PredictionHistoryResponse response = await _predictionService.GetHistoryAsync(
+                _currentUser.UserId.ToString("D"),
+                historyDays,
+                windowDays,
+                requestedTargets,
+                cancellationToken);
+            return Ok(response);
+        }
+        catch (ArgumentException exception)
+        {
+            return BadRequest(new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Invalid prediction history request.",
+                Detail = exception.Message
+            });
+        }
+    }
+
 }
 
