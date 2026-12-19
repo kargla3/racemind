@@ -30,10 +30,13 @@ public sealed class PredictionsController : ControllerBase
     {
         try
         {
+            IReadOnlyList<double>? requestedTargets = targetDistancesMeters is { Length: > 0 }
+                ? targetDistancesMeters
+                : null;
             PredictionResponse? response = await _predictionService.GetActivityPredictionAsync(
                 _currentUser.UserId.ToString("D"),
                 activityId,
-                targetDistancesMeters,
+                requestedTargets,
                 cancellationToken);
             return response is null ? NotFound() : Ok(response);
         }
@@ -73,11 +76,14 @@ public sealed class PredictionsController : ControllerBase
     {
         try
         {
+            IReadOnlyList<double>? requestedTargets = targetDistancesMeters is { Length: > 0 }
+                ? targetDistancesMeters
+                : null;
             PredictionResponse response = await _predictionService.GetOverviewAsync(
                 _currentUser.UserId.ToString("D"),
                 windowDays,
                 asOfActivityId,
-                targetDistancesMeters,
+                requestedTargets,
                 cancellationToken);
             return Ok(response);
         }

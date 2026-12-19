@@ -35,8 +35,13 @@ export function PredictionSection({ activityId }: { activityId?: string }) {
         {result.status === 'loading' && <RequestState message="Wczytywanie predykcji…" />}
         {result.status === 'error' && (
           result.code === 422 || result.code === 404
-            ? <p className={styles.secondary}>Dane nie pozwalają wyliczyć predykcji.</p>
-            : <RequestState message="Nie udało się wczytać predykcji." retry={retry} />
+            ? <p className={styles.secondary}>
+              {result.detail || 'Dane nie pozwalają wyliczyć predykcji.'}
+            </p>
+            : <RequestState
+              message={result.detail || 'Nie udało się wczytać predykcji.'}
+              retry={retry}
+            />
         )}
         {result.status === 'ready' && (
           result.data.status === 'insufficientData' ? (

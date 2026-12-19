@@ -4,7 +4,7 @@ import type { HttpClient } from './httpClient';
 
 type Result<T> =
   | { status: 'ready'; data: T }
-  | { status: 'error'; code?: number };
+  | { status: 'error'; code?: number; detail?: string };
 type Read<T> = Result<T> | { status: 'loading' };
 
 export function useApiRead<T>(http: HttpClient, path: string | null) {
@@ -28,6 +28,7 @@ export function useApiRead<T>(http: HttpClient, path: string | null) {
       (error: unknown) => publish({
         status: 'error',
         code: error instanceof ApiError ? error.status : undefined,
+        detail: error instanceof ApiError ? error.detail : undefined,
       }),
     );
     return () => controller.abort();

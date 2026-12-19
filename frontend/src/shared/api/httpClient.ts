@@ -47,6 +47,7 @@ export function createHttpClient(tokenProvider: TokenProvider, refresh: RefreshH
           'http',
           response.status,
           problem.errors,
+          problem.detail,
         );
       }
       if (response.status === 204) return undefined as T;

@@ -13,6 +13,7 @@ type ActivityDetails = {
   sport: { typeKey: string | null } | null;
   time: { startedAtUtc: string | null; elapsedDurationSeconds: number | null } | null;
   heartRate: { averageBpm: number | null; maxBpm: number | null } | null;
+  bodyBattery: { change: number | null } | null;
   elevation: { gainMeters: number | null } | null;
   running: { averageCadenceStepsPerMinute: number | null; steps: number | null } | null;
   power: { averageWatts: number | null } | null;
@@ -25,7 +26,7 @@ export function ActivityDetailsPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const { result, retry } = useApiRead<ActivityDetails>(
-    http, activityId ? `/activities/${encodeURIComponent(activityId)}` : null,
+    http, activityId ? `/activities/${encodeURIComponent(activityId)}/details` : null,
   );
 
   const activity = result.status === 'ready' ? result.data : null;
@@ -37,6 +38,7 @@ export function ActivityDetailsPage() {
   const extended = [
     { label: 'Maks. tętno', value: formatInteger(activity?.heartRate?.maxBpm), unit: 'bpm' },
     { label: 'Śr. kadencja', value: formatInteger(activity?.running?.averageCadenceStepsPerMinute), unit: 'kroków/min' },
+    { label: 'Zmiana Body Battery', value: formatInteger(activity?.bodyBattery?.change), unit: 'pkt' },
     { label: 'Kroki', value: formatInteger(activity?.running?.steps) },
     { label: 'Śr. moc', value: formatInteger(activity?.power?.averageWatts), unit: 'W' },
     { label: 'Obciążenie', value: formatInteger(activity?.training?.load) },
