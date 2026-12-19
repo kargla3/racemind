@@ -3,6 +3,7 @@ import { appConfig } from '../../../config/app.config';
 import { Button, Card, RequestState } from '../../../shared/ui';
 import type { ActivityListItem } from '../api/activities.contracts';
 import { ActivityCard } from '../components/ActivityCard';
+import { WeeklyTrainingSummary } from '../components/WeeklyTrainingSummary';
 import { useRunTimeline } from '../model/useRunTimeline';
 import styles from './TimelinePage.module.css';
 
@@ -50,6 +51,7 @@ export function TimelinePage() {
   return (
     <section>
       <h1 className="page-title">Treningi</h1>
+      <WeeklyTrainingSummary />
       {items.length > 0 && (
         <div className={styles.groups}>
           {groupRuns(items).map((group) => (

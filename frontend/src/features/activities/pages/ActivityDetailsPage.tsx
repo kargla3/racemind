@@ -148,7 +148,11 @@ export function ActivityDetailsPage() {
         navigate(-1);
       }
     }}><Icon name="back" /> Wróć do treningów</Link>
-    {result.status === 'loading' && <RequestState message="Wczytywanie treningu…" />}
+    {result.status === 'loading' && (
+      <div className={styles.detailLoader} role="status" aria-label="Wczytywanie treningu">
+        <span className={styles.spinner} aria-hidden="true" />
+      </div>
+    )}
     {result.status === 'error' && (result.code === 404 ? <h1 className="page-title">Nie znaleziono treningu</h1> : <RequestState message="Nie udało się wczytać treningu." retry={retry} />)}
     {activity && <>
       <header className={styles.header}>

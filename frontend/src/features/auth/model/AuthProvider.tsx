@@ -7,6 +7,7 @@ import { createAuthApi } from '../api/auth.api';
 import type { AuthUser } from '../api/auth.contracts';
 import type { AuthContextValue } from './auth.types';
 import { sessionManager } from './sessionManager';
+import styles from './AuthProvider.module.css';
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
@@ -129,7 +130,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
     return (
       <main className="layout-container">
         {restoreStatus === 'loading' ? (
-          <p role="status">Przywracanie sesji…</p>
+          <div className={styles.restoreLoader} role="status" aria-label="Przywracanie sesji">
+            <span className={styles.spinner} aria-hidden="true" />
+          </div>
         ) : (
           <Card>
             <Alert>Nie udało się przywrócić sesji. Sprawdź połączenie z serwerem.</Alert>

@@ -3,6 +3,7 @@ import { useAuth } from '../../features/auth/model/useAuth';
 import { useGarminConnection } from '../../features/garmin';
 import { Alert, Button, Card } from '../../shared/ui';
 import { AuthLayout } from '../layouts/AuthLayout';
+import styles from './RequireGarminConnection.module.css';
 
 type Props = { setup?: boolean };
 
@@ -13,7 +14,9 @@ export function RequireGarminConnection({ setup = false }: Props) {
   if (status === 'loading') {
     return (
       <AuthLayout>
-        <p role="status">Sprawdzanie statusu klucza Garmin…</p>
+        <div className={styles.loader} role="status" aria-label="Sprawdzanie statusu Garmin">
+          <span className={styles.spinner} aria-hidden="true" />
+        </div>
       </AuthLayout>
     );
   }
