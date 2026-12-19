@@ -1,0 +1,20 @@
+export type ActivityDetails = {
+  name: string | null;
+  description: string | null;
+  distanceMeters: number | null;
+  sport: { typeKey: string | null } | null;
+  event: { typeKey: string | null } | null;
+  flags: { isPersonalRecord: boolean | null } | null;
+  time: { startedAtUtc: string | null; elapsedDurationSeconds: number | null; timerDurationSeconds: number | null; movingDurationSeconds: number | null } | null;
+  speed: { averageMetersPerSecond: number | null; averageMovingMetersPerSecond: number | null; maxMetersPerSecond: number | null; gradeAdjustedAverageMetersPerSecond: number | null } | null;
+  location: { name: string | null } | null;
+  heartRate: { minBpm: number | null; averageBpm: number | null; maxBpm: number | null } | null;
+  running: { averageCadenceStepsPerMinute: number | null; maxCadenceStepsPerMinute: number | null; averageStrideLengthMeters: number | null; averageVerticalOscillationMeters: number | null; steps: number | null } | null;
+  elevation: { gainMeters: number | null; lossMeters: number | null; minMeters: number | null; maxMeters: number | null; averageMeters: number | null } | null;
+  power: { averageWatts: number | null; minWatts: number | null; maxWatts: number | null } | null;
+  energy: { caloriesKilocalories: number | null } | null;
+  hydration: { estimatedLossMilliliters: number | null; consumedMilliliters: number | null } | null;
+  bodyBattery: { change: number | null } | null;
+  intensity: { moderateMinutes: number | null; vigorousMinutes: number | null } | null;
+  device: { manufacturer: string | null; lapCount: number | null } | null;
+};

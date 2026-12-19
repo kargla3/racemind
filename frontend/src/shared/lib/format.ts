@@ -13,6 +13,10 @@ export function formatInteger(value: number | null | undefined) {
   return value == null ? null : integer.format(value);
 }
 
+export function formatNumber(value: number | null | undefined) {
+  return value == null || !Number.isFinite(value) ? null : decimal.format(value);
+}
+
 export function formatDuration(seconds: number | null | undefined) {
   if (seconds == null) return null;
   const total = Math.round(seconds);

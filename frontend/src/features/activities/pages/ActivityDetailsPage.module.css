@@ -7,32 +7,35 @@
   font-weight: var(--font-weight-semibold);
 }
 
-.date {
+.header {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  margin: calc(-1 * var(--space-2)) 0 var(--space-5);
-  color: var(--color-text-secondary);
-}
-
-.back + h1 {
-  overflow-wrap: anywhere;
-}
-
-.sections {
-  display: grid;
-  gap: var(--space-6);
-}
-
-.metrics {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  align-items: flex-start;
+  justify-content: space-between;
   gap: var(--space-4);
-  margin: 0;
+  margin-bottom: var(--space-5);
 }
 
-.description {
-  color: var(--color-text-secondary);
-  white-space: pre-line;
-  overflow-wrap: anywhere;
+.header h1 { margin: 0; overflow-wrap: anywhere; }
+.activityType { margin: 0 0 var(--space-1); color: var(--color-accent); font-weight: var(--font-weight-semibold); }
+.date { display: flex; flex-wrap: wrap; gap: var(--space-3); margin: var(--space-2) 0 0; color: var(--color-text-secondary); }
+.badges { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: flex-end; }
+.badge { padding: var(--space-1) var(--space-2); border-radius: var(--radius-pill); background: var(--color-accent-soft); color: var(--color-accent); font-size: var(--font-caption); font-weight: var(--font-weight-semibold); white-space: nowrap; }
+.sections { display: grid; gap: var(--space-6); }
+.twoColumns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6); align-items: start; }
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: var(--space-4); margin: 0; }
+.note, .description { color: var(--color-text-secondary); }
+.description { white-space: pre-line; overflow-wrap: anywhere; }
+.heartScale { position: relative; height: 0.5rem; margin-top: var(--space-5); border-radius: var(--radius-pill); background: linear-gradient(90deg, var(--color-accent-soft), var(--color-heart-rate)); }
+.heartMarker { position: absolute; top: 50%; width: 1rem; height: 1rem; border: 3px solid var(--color-surface); border-radius: 50%; background: var(--color-heart-rate); box-shadow: 0 0 0 1px var(--color-heart-rate); transform: translate(-50%, -50%); }
+.elevationHighlights { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); margin-bottom: var(--space-5); }
+.elevationHighlights svg { width: 1rem; height: 1rem; vertical-align: middle; margin-right: var(--space-1); }
+
+@media (max-width: 48rem) {
+  .twoColumns { grid-template-columns: 1fr; gap: var(--space-6); }
+}
+
+@media (max-width: 30rem) {
+  .header { display: block; }
+  .badges { justify-content: flex-start; margin-top: var(--space-3); }
+  .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
