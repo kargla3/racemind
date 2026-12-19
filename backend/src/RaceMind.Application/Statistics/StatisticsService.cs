@@ -71,11 +71,14 @@ public sealed class StatisticsService : IStatisticsService
         DateTimeOffset toExclusive,
         IReadOnlyList<Activity> activities)
     {
+        IReadOnlyList<Activity> normalizedActivities = RemoveMultisportDuplicates(activities)
+            .Where(activity => IsRunning(activity.Sport?.TypeKey))
+            .ToArray();
         List<WeeklyStatistics> result = new();
         for (DateTimeOffset weekStart = from; weekStart < toExclusive; weekStart = weekStart.AddDays(7))
         {
             DateTimeOffset weekEnd = weekStart.AddDays(7);
-            List<Activity> weekActivities = activities
+            List<Activity> weekActivities = normalizedActivities
                 .Where(activity => activity.Time?.StartedAtUtc is DateTimeOffset startedAt
                     && startedAt >= weekStart
                     && startedAt < weekEnd)
@@ -85,6 +88,46 @@ public sealed class StatisticsService : IStatisticsService
 
         return result;
     }
+
+    private static IReadOnlyList<Activity> RemoveMultisportDuplicates(IReadOnlyList<Activity> activities)
+    {
+        Dictionary<string, Activity> parents = activities
+            .Where(activity => activity.Relationship?.IsMultisportParent == true)
+            .GroupBy(activity => activity.SourceActivityId, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
+
+        HashSet<string> parentIdsWithChildren = activities
+            .Where(activity => activity.Relationship?.ParentSourceActivityId is string)
+            .Select(activity => activity.Relationship?.ParentSourceActivityId)
+            .OfType<string>()
+            .ToHashSet(StringComparer.Ordinal);
+
+        return activities
+            .Where(activity =>
+            {
+                string? parentId = activity.Relationship?.ParentSourceActivityId;
+                if (parentId is not null
+                    && parents.TryGetValue(parentId, out Activity? parent)
+                    && HasStatisticsMeasurements(parent))
+                {
+                    return false;
+                }
+
+                return activity.Relationship?.IsMultisportParent != true
+                    || !parentIdsWithChildren.Contains(activity.SourceActivityId)
+                    || HasStatisticsMeasurements(activity);
+            })
+            .ToArray();
+    }
+
+    private static bool HasStatisticsMeasurements(Activity activity)
+        => activity.DistanceMeters is > 0
+            || activity.Time?.TimerDurationSeconds is > 0;
+
+    private static bool IsRunning(string? sportTypeKey)
+        => !string.IsNullOrWhiteSpace(sportTypeKey)
+            && (sportTypeKey.Contains("run", StringComparison.OrdinalIgnoreCase)
+                || sportTypeKey.Contains("running", StringComparison.OrdinalIgnoreCase));
 
     private static WeeklyStatistics CreateWeek(
         DateTimeOffset weekStart,

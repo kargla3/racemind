@@ -40,6 +40,7 @@ public sealed class StatisticsServiceTests
             SchemaVersion = "1",
             Provider = "Garmin",
             SourceActivityId = id,
+            Sport = new ActivitySport(null, "running", null),
             DistanceMeters = distanceMeters,
             Time = new ActivityTime
             {
@@ -47,6 +48,29 @@ public sealed class StatisticsServiceTests
                 TimerDurationSeconds = durationSeconds
             }
         };
+    }
+
+    [Fact]
+    public async Task GetWeeklyAsync_ExcludesNonRunningActivities()
+    {
+        var repository = new FakeActivityRepository(
+            CreateActivity("run", new DateTimeOffset(2026, 1, 5, 8, 0, 0, TimeSpan.Zero), 5000, 1500),
+            CreateActivity("walk", new DateTimeOffset(2026, 1, 6, 8, 0, 0, TimeSpan.Zero), 3000, 1800) with
+            {
+                Sport = new ActivitySport(null, "walking", null)
+            });
+        var service = new StatisticsService(repository, TimeProvider.System);
+
+        WeeklyStatisticsResponse result = await service.GetWeeklyAsync(
+            "user-1",
+            new DateTimeOffset(2026, 1, 5, 0, 0, 0, TimeSpan.Zero),
+            new DateTimeOffset(2026, 1, 12, 0, 0, 0, TimeSpan.Zero),
+            CancellationToken.None);
+
+        WeeklyStatistics week = Assert.Single(result.Weeks);
+        Assert.Equal(1, week.ActivityCount);
+        Assert.Equal(5000, week.DistanceMeters);
+        Assert.Equal(1500, week.TotalDurationSeconds);
     }
 
     private sealed class FakeActivityRepository : IActivityRepository
