@@ -4,6 +4,10 @@
   min-width: 0;
 }
 
+.weekly {
+  align-items: stretch;
+}
+
 .rangeControls {
   display: flex;
   flex-wrap: wrap;
@@ -50,6 +54,8 @@
 @media (min-width: 64rem) {
   .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); }
   .weekly { grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: var(--space-4); }
+  .weekly > :nth-child(2) { display: flex; max-height: 28rem; flex-direction: column; overflow: hidden; }
+  .tableScroll { min-height: 0; overflow-y: auto; }
 }
 
 @media (max-width: 36rem) {

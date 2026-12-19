@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useApiRead } from '../../shared/api/useApiRead';
@@ -112,12 +112,14 @@ function WeeklySummary({ data }: { data: WeeklyStatistics }) {
         </Card>
         <Card>
           <h2 className="section-title">Podsumowanie tygodniowe</h2>
-          <table className={styles.table}>
-            <thead><tr><th scope="col">Tydzień od</th><th scope="col">Dystans</th><th scope="col">Treningi</th></tr></thead>
-            <tbody>{data.weeks.map((week) => <tr key={week.weekStartUtc} className={week.weekStartUtc === currentWeekStart ? styles.currentRow : undefined}>
-              <th scope="row">{formatShortUtcDate(week.weekStartUtc)}</th><td>{formatDistance(week.distanceMeters)} km</td><td>{formatInteger(week.activityCount)}</td>
-            </tr>)}</tbody>
-          </table>
+          <div className={styles.tableScroll}>
+            <table className={styles.table}>
+              <thead><tr><th scope="col">Tydzień od</th><th scope="col">Dystans</th><th scope="col">Treningi</th></tr></thead>
+              <tbody>{data.weeks.map((week) => <tr key={week.weekStartUtc} className={week.weekStartUtc === currentWeekStart ? styles.currentRow : undefined}>
+                <th scope="row">{formatShortUtcDate(week.weekStartUtc)}</th><td>{formatDistance(week.distanceMeters)} km</td><td>{formatInteger(week.activityCount)}</td>
+              </tr>)}</tbody>
+            </table>
+          </div>
           {data.weeks.some((week) => week.hasIncompleteData || week.weekStartUtc === currentWeekStart) && <p className={styles.note}>Bieżący tydzień jest jeszcze niepełny. Część treningów może mieć niekompletne dane.</p>}
         </Card>
       </div>
@@ -130,6 +132,13 @@ export function StatisticsPage() {
   const weeks = selectedWeekCount(searchParams.get('weeks'));
   const path = useMemo(() => weeklyPath(weeks), [weeks]);
   const { result, retry } = useApiRead<WeeklyStatistics>(http, path);
+  const [displayedData, setDisplayedData] = useState<WeeklyStatistics | null>(null);
+
+  useEffect(() => {
+    if (result.status === 'ready') {
+      setDisplayedData(result.data);
+    }
+  }, [result]);
 
   return <section>
     <h1 className="page-title">Statystyki</h1>
@@ -142,9 +151,9 @@ export function StatisticsPage() {
       >{option} tygodnie</button>)}
     </div>
     <div className={styles.sections}>
-      {result.status === 'loading' && <RequestState message="Wczytywanie statystyk…" />}
-      {result.status === 'error' && <RequestState message="Nie udało się wczytać statystyk." retry={retry} />}
-      {result.status === 'ready' && <WeeklySummary data={result.data} />}
+      {result.status === 'loading' && !displayedData && <RequestState message="Wczytywanie statystyk…" />}
+      {result.status === 'error' && !displayedData && <RequestState message="Nie udało się wczytać statystyk." retry={retry} />}
+      {displayedData && <WeeklySummary data={displayedData} />}
       <PredictionSection />
       <PredictionHistorySection />
     </div>
